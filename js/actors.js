@@ -48,7 +48,7 @@ class Ped {
   fight(dt, dp, P) {
     if (this.role === 'watch' && !this.mind) return Watch.officer(this, dt, dp, P);
     const t = Game.aimPoint(), los = dp < 60 && Game.canSee(this.pos, t); if (los && this.role === 'thug' && dp < 32) this.alert = true;
-    if (this.role === 'thug' && !this.alert || P.dead || Watch.scene || this.role === 'watch' && !Heat.level) { this.aiming = false; return this.stop(dt); }
+    if (this.role === 'thug' && !this.alert || P.dead || Watch.scene || this.role === 'watch' && !Heat.level && Heist.guard !== this.mind) { this.aiming = false; return this.stop(dt); }
     if (los && dp < (this.role === 'watch' ? 24 : 27)) { this.stop(dt); this.aiming = true; this.yaw += angDiff(this.yaw, Math.atan2(t.x - this.pos.x, t.z - this.pos.z)) * Math.min(1, dt * 8); this.shootAt(dt, t, this.role === 'watch' ? 5 + Heat.level : 6, this.role === 'watch' ? .42 : .46); }
     else { this.aiming = false; this.goal(pp2.x, pp2.z, 4.8, dt); }
   }
