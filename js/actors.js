@@ -24,8 +24,12 @@ class Ped {
   moveTo(gx, gz, sp, dt) { const dx = gx - this.pos.x, dz = gz - this.pos.z, d = Math.hypot(dx, dz) || 1; this.yaw += angDiff(this.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7); this.vel.x = damp(this.vel.x, dx / d * sp, 9, dt); this.vel.z = damp(this.vel.z, dz / d * sp, 9, dt); return d; }
   // Like moveTo, but finds doors and gates instead of walking into walls. Returns 99 while still on the way round.
   goal(x, z, sp, dt) {
+    if (pp2.y - this.pos.y > 6 && Home.inside({ x, y: pp2.y, z })) { x = Home.door.x + Math.sin(this.phase0 * 9) * 3; z = Home.door.z + 2 + Math.cos(this.phase0 * 7); } // the flat is upstairs: wait at the front door
     if ((this.gt = (this.gt || 0) - dt) < 0) { this.gt = .5; const a = Venue.at(this.pos), b = Venue.at({ x, z, y: pp2.y }), L = [], p = this.pos, me = { x: p.x, z: p.z }, to = { x, z }; if (a !== b) { if (a) L.push(...Town.aisle(a, me, null), { x: a.door.x, z: a.door.z - 1.1 }, { x: a.door.x, z: a.door.z + 1.5 }); if (b) L.push({ x: b.door.x, z: b.door.z + 1.5 }, { x: b.door.x, z: b.door.z - 1.1 }, ...Town.aisle(b, null, to)); } else if (a) L.push(...Town.aisle(a, me, to)); while (L.length && dist2(L[0].x, L[0].z, p.x, p.z) < 1.25) L.shift(); this.wp = L; }
-    const w = this.wp && this.wp[0]; if (w) { if (this.moveTo(w.x, w.z, sp, dt) < .6) this.wp.shift(); return 99; } return this.moveTo(x, z, sp, dt);
+    const w = this.wp && this.wp[0], T = w || { x, z }, p = this.pos, far = Math.hypot(T.x - p.x, T.z - p.z);
+    if (this.by && (this.by.t -= dt) > 0 && far > 1.2) { this.moveTo(this.by.x, this.by.z, Math.max(sp, 2), dt); return w ? 99 : far; } // stepping round something in the way
+    if (sp > .5 && far > 1.6) { if ((this.jt = (this.jt || 0) + dt) > .5) { if (this.jx !== undefined && dist2(p.x, p.z, this.jx, this.jz) < .12 * sp) { const A = Math.atan2(T.x - p.x, T.z - p.z), o = new V3(p.x, p.y + .7, p.z), d = new V3(); let best = -1; this.jn = (this.jn || 0) + 1; for (const e of [.9, -.9, 1.5, -1.5, 2.2, -2.2]) { d.set(Math.sin(A + e), 0, Math.cos(A + e)); const L = Math.min(Solid.ray(o, d, 4), 4), k = L * (1.6 - Math.abs(e) * .35) * (e * (this.js || 1) > 0 ? 1.35 : 1); if (k > best) { best = k; const l = Math.max(.6, L - .5); this.by = { x: p.x + d.x * l, z: p.z + d.z * l, t: .5 + l / Math.max(sp, 2) }; if (this.jn > 3) { this.jn = 0; this.js = -(this.js || 1); } } } } else if (this.jn) this.jn -= .25; this.jt = 0; this.jx = p.x; this.jz = p.z; } } else this.jx = undefined;
+    if (w) { if (this.moveTo(w.x, w.z, sp, dt) < .6) this.wp.shift(); return 99; } return this.moveTo(x, z, sp, dt);
   }
   stop(dt) { this.vel.x = damp(this.vel.x, 0, 10, dt); this.vel.z = damp(this.vel.z, 0, 10, dt); }
   shootAt(dt, target, dmg, acc) {
@@ -34,7 +38,7 @@ class Ped {
     if (hit) { if (P.veh) { P.veh.damage(dmg * .9, this); if (Math.random() < .35) Game.hurt(dmg * .5); } else Game.hurt(dmg); }
   }
   update(dt) {
-    const P = Game.player, pp = Game.focus; this.t -= dt; const dp = dist2(this.pos.x, this.pos.z, pp.x, pp.z);
+    const P = Game.player, pp = Game.focus; this.t -= dt; const dh = Math.abs(this.pos.y - pp.y), dp = Math.hypot(this.pos.x - pp.x, this.pos.z - pp.z, dh > 3 ? dh : 0);
     if (this.state === 'dead') { this.stop(dt * .4); if (this.t < -14 && dp > 25 || this.t < -40) return this.remove(); }
     else if (this.state === 'hurt') { if (this.grounded) this.stop(dt * .5); if (this.t < 0) { this.state = this.role === 'civ' ? 'walk' : 'idle'; if (!this.mind || this.mind.plan.k !== 'brawl') this.flee(pp); } }
     else if (this.role === 'civ') {

@@ -225,7 +225,7 @@ function buildWorld(scene) {
   const container = (x, z, y, alongX, cc) => { B.box(alongX ? 12 : 2.5, 2.6, alongX ? 2.5 : 12, cc, x, y, z); const d2 = cc.clone().multiplyScalar(.72); for (let k = -5; k <= 5; k++) alongX ? B.box(.18, 2.3, 2.56, d2, x + k * 1.1, y + .15, z) : B.box(2.56, 2.3, .18, d2, x, y + .15, z + k * 1.1); Solid.box(x, z, alongX ? 12 : 2.5, alongX ? 2.5 : 12, y, y + 2.6); };
   W.container = container;
 
-  const VEN = { '2,2': ['shop', 'shop', 'Tackle & Bolt', '#26343f'], '3,5': ['cafe', 'cafe', 'The Slow Kettle', '#2f4a48'], '0,2': ['mart', 'mart1', 'Tidemart', '#b03a28'], '4,4': ['mart', 'mart2', 'Tidemart', '#b03a28'], '6,1': ['mart', 'mart3', 'Tidemart', '#b03a28'], '2,4': ['arms', 'arms', 'Breakwater Arms', '#2c332b'] };
+  const VEN = { '2,2': ['shop', 'shop', 'Tackle & Bolt', '#26343f'], '3,5': ['cafe', 'cafe', 'The Slow Kettle', '#2f4a48'], '0,2': ['mart', 'mart1', 'Tidemart', '#b03a28'], '4,4': ['mart', 'mart2', 'Tidemart', '#b03a28'], '6,1': ['mart', 'mart3', 'Tidemart', '#b03a28'], '2,4': ['arms', 'arms', 'Breakwater Arms', '#2c332b'], '4,0': ['garage', 'garage', 'Lantern Garage', '#22262a'] };
   const board = (w, h, x, y, z, ry, W2, H2, draw) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), null), t = canvasTex(W2, H2, draw, false); m.material = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .1, roughness: .5 }); m.position.set(x, y, z); m.rotation.y = ry; W.group.add(m); (W.signs = W.signs || []).push(m.material); }, word = (g, t, x, y, px, c, w) => { g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; do { g.font = `800 ${px}px "Big Shoulders Display",Impact,sans-serif`; px -= 2; } while (g.measureText(t).width > w); g.fillText(t, x, y); }, gannet = (g, x, y, s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - 1.5 * s, y - .5 * s); g.quadraticCurveTo(x - .6 * s, y - .75 * s, x, y - .02 * s); g.quadraticCurveTo(x + .6 * s, y - .75 * s, x + 1.5 * s, y - .5 * s); g.quadraticCurveTo(x + .65 * s, y - .35 * s, x + .16 * s, y + .34 * s); g.lineTo(x, y + .62 * s); g.lineTo(x - .16 * s, y + .34 * s); g.quadraticCurveTo(x - .65 * s, y - .35 * s, x - 1.5 * s, y - .5 * s); g.fill(); };
   const G1 = hx4('#cccccc'), G2 = hx4('#888888');
   // Petrol station: shop at the back, canopy with four pumps in front, price sign by the road.
@@ -353,7 +353,7 @@ function buildWorld(scene) {
   mats.plain = GFX.surface({ side: THREE.DoubleSide });
   Square.finish({ B, steel, dark });
   W.group.add(B.chunks(mats.plain)); for (const k in F) W.group.add(FB[k].chunks(F[k])); W.signs = W.signs || []; Build.hang(W.group);
-  Probe.show(W.group); buildTrees(trees); buildProps(props, pools, glow); Grass.init(scene); buildMap(); buildSky(scene); buildSea(scene); Probe.show(W.sky, ...W.suns, ...W.lamps, W.hemi, W.lampPools);
+  Probe.show(W.group); buildTrees(trees); buildProps(props.filter(p => Home.clear(p)), pools, glow); Grass.init(scene); buildMap(); buildSky(scene); buildSea(scene); Probe.show(W.sky, ...W.suns, ...W.lamps, W.hemi, W.lampPools);
 }
 
 // Clutter that makes a street look lived in: bins and bags, meter boxes, crates, tyres, planters, covered cars, manholes.

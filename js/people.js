@@ -25,17 +25,17 @@ const Skins = {
   }
 };
 // Skin, cloth and hair. Bakes shading, lets light bleed through skin, and can re-dye clothes.
-function bodyMaterials(id, dye, face) {
+function bodyMaterials(id, dye, face, legs = dye) {
   const hd = Skins.have.get(id), nm = hd ? hd.n : Cast[id].tn, o = { skinning: true, morphTargets: face, morphNormals: false }, skin = new THREE.MeshStandardMaterial({ ...o, map: hd ? hd.t : Cast[id].tm, normalMap: nm, roughness: .72, metalness: 0, envMapIntensity: .9 }), M = [skin]; skin.normalScale.set(1.1, 1.1);
   if (Cast[id].th) M.push(new THREE.MeshStandardMaterial({ ...o, map: Cast[id].th, alphaTest: .62, side: THREE.DoubleSide, roughness: .55 }), new THREE.MeshStandardMaterial({ ...o, map: Cast[id].th, alphaTest: .03, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: .55 }));
   M.forEach((m, k) => {
     m.onBeforeCompile = s => {
-      s.uniforms.dye = { value: dye || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.nrmA = GFX.U.nrmA;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float vao,vey;varying float vAo,vEy;varying float vDi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=vao;vEy=vey;').replace('#include <project_vertex>', '#include <project_vertex>\nvDi=-mvPosition.z;').replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0].z-=.0014;\n#endif');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray nrmA;uniform vec4 dye;varying float vAo,vEy;varying float vDi;float sk=0.;');
+      s.uniforms.dye = { value: dye || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.dyeL = { value: legs || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.nrmA = GFX.U.nrmA;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float vao,vey;varying float vAo,vEy;varying float vDi,vBy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=vao;vEy=vey;vBy=position.y;').replace('#include <project_vertex>', '#include <project_vertex>\nvDi=-mvPosition.z;').replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0].z-=.0014;\n#endif');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray nrmA;uniform vec4 dye,dyeL;varying float vAo,vEy;varying float vDi,vBy;float sk=0.;');
       if (k) { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=mix(.35,1.,vAo);'); return; }
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        {vec3 c=diffuseColor.rgb;float q=c.r/max(c.g,.002);sk=smoothstep(1.12,1.5,q)*smoothstep(.02,.07,c.r)*(vUv.x>.5?1.:step(c.b,c.g)*(1.-smoothstep(3.2,4.5,q)));sk*=1.-vEy;{float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,mix(vec3(l)*vec3(1.1,.98,.9),c,.6)*1.06,sk);}if(vUv.x<.5&&dye.a>0.){float l=dot(c,vec3(.3,.55,.15));diffuseColor.rgb=mix(c,dye.rgb*l*3.2,dye.a*(1.-sk));}
+        {vec3 c=diffuseColor.rgb;float q=c.r/max(c.g,.002);sk=smoothstep(1.12,1.5,q)*smoothstep(.02,.07,c.r)*(vUv.x>.5?1.:step(c.b,c.g)*(1.-smoothstep(3.2,4.5,q)));sk*=1.-vEy;{float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,mix(vec3(l)*vec3(1.1,.98,.9),c,.6)*1.06,sk);}vec4 dq=dye;if(dyeL.w>1.){float leg=step(vUv.y,.462)*(vUv.x<.155||vUv.x>.35?1.:0.),boot=max(leg*step(vUv.y,.115),step(vBy,.17));dq=mix(dye,dyeL,leg);dq.a=.86*(1.-smoothstep(3.,4.4,q)*step(.06,c.r))*(1.-boot*step(.03,dyeL.r+dye.r));}if(vUv.x<.5&&dq.a>0.){float l=dot(c,vec3(.3,.55,.15));diffuseColor.rgb=mix(c,dq.rgb*l*3.2,dq.a*(1.-sk));}
         diffuseColor.rgb*=mix(vec3(1.),pow(vec3(max(vAo,.05)),mix(vec3(1.),vec3(.88,1.02,1.06),sk)),.92*(1.-.6*vEy));}`)
         .replace('#include <roughnessmap_fragment>', 'vec4 nTex=texture2D(normalMap,vUv);float roughnessFactor=mix(max(.5,nTex.b),clamp(nTex.b,.3,.62),sk);roughnessFactor=mix(roughnessFactor,.07,vEy);')
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;', 'vec3 mapN;mapN.xy=nTex.xy*2.-1.;mapN.xy*=1.-vEy;float nr=(1.-smoothstep(2.5,7.,vDi))*(1.-vEy);if(nr>0.){vec2 g=texture(nrmA,vec3(vUv*(vUv.x>.5?vec2(26.,13.):vec2(64.,32.)),vUv.x>.5?2.:3.)).xy-.5;mapN.xy+=g*nr*mix(.34,.2,sk);}mapN.z=sqrt(max(.01,1.-dot(mapN.xy,mapN.xy)));'))
@@ -48,6 +48,7 @@ function bodyMaterials(id, dye, face) {
   }); return M;
 }
 const DYES = { f5: [[.42, .12, .16], [.13, .3, .24], [.5, .44, .34]], f7: [[.3, .1, .12], [.36, .34, .3], [.08, .14, .26]], f2: [[.2, .32, .46], [.5, .46, .36]], m4: [[.5, .22, .18], [.2, .34, .26], [.5, .48, .42]], m5: [[.36, .16, .14], [.2, .3, .4]], m6: [[.46, .16, .12], [.2, .36, .22], [.5, .42, .2]], m8: [[.1, .2, .38], [.12, .26, .18], [.12, .12, .13]], m10: [[.24, .2, .16], [.1, .1, .11]], m7: [[.2, .34, .5], [.46, .3, .34]], m1: [[.2, .34, .3], [.42, .18, .16]] };
+DYES.juno = Home.WEAR.slice(1).map(w => [w[1], w[2]]);
 const SHAPES = ['blink', 'browDown', 'browUp', 'smile', 'frown', 'wide', 'sneer', 'aa', 'E', 'O', 'U', 'PP', 'FF', 'SS', 'jaw', 'squint'], SI = {}; SHAPES.forEach((s, i) => SI[s] = i);
 // Close-up mesh: every triangle split in four and bulged along its normals, with the face shapes attached.
 function closeMesh(c, hi) {
@@ -122,7 +123,7 @@ class Human {
   }
   // The shared picture of everyone who looks like this one.
   flock(cast) { const L = this.look(), k = cast ? 'fa' : 'fb'; return L[k] || (L[k] = new Flock(this.c, L.far, cast)); }
-  look() { const c = this.c, k = this.dye; if (!c.looks[k]) { const D = k >= 0 && DYES[this.id] && DYES[this.id][k], v = D ? new THREE.Vector4(...D, .82) : null; c.looks[k] = { far: bodyMaterials(this.id, v, false), near: bodyMaterials(this.id, v, true) }; if (!c.th) { c.looks[k].far = c.looks[k].far[0]; c.looks[k].near = c.looks[k].near[0]; } } return c.looks[k]; }
+  look() { const c = this.c, k = this.dye; if (!c.looks[k]) { const D = k >= 0 && DYES[this.id] && DYES[this.id][k], two = D && D[0].length, v = D ? new THREE.Vector4(...(two ? D[0].map(q => q * 9.5) : D), .82) : null, l = two ? new THREE.Vector4(...D[1].map(q => q * 2.1), 2) : v; c.looks[k] = { far: bodyMaterials(this.id, v, false, l), near: bodyMaterials(this.id, v, true, l) }; if (!c.th) { c.looks[k].far = c.looks[k].far[0]; c.looks[k].near = c.looks[k].near[0]; } } return c.looks[k]; }
   // Swap in the detailed face when the camera is close. Building one takes a few milliseconds, so at most one per frame.
   lod(d) { const c = this.c, on = d < (this.close ? 1.15 : 1) * Crowd.near; if (on && !c.close) { if (Crowd.built) return; Crowd.built = true; c.close = closeMesh(c, Look.q.view > 2); } if (on === this.close) return; this.close = on; this.mesh.geometry = on ? c.close : c.g; this.mesh.material = on ? this.look().near : this.look().far; }
   say(text) { this.sp = { s: String(text).toLowerCase().replace(/[^a-z ,.!?]/g, ''), t: 0 }; }

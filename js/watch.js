@@ -11,7 +11,7 @@ const Heat = {
   add(n, at) { if (Game.state !== 'play' || Game.player.dead || Watch.scene) return; const l = this.level; this.v = Math.min(5, this.v + n * (this.v > 3 ? .35 : this.v > 2 ? .5 : 1)); if (!this.seen) this.mark(at); this.rise(l); },
   atLeast(n, at) { if (Game.player.dead || Watch.scene) return; const l = this.level; if (l < n) this.v = n - .25; this.mark(at); this.rise(l); },
   // Word from somebody on the phone. The first call is never worth more than one star: the rest waits until an officer sees who did it.
-  report(n, at) { if (this.v >= 1 && !this.owe) return this.add(n, at); const k = Math.min(n, Math.max(0, 1 - this.v)); this.owe = (this.owe || 0) + n - k; if (k > 0) this.add(k, at); else this.mark(at); },
+  report(n, at) { Square.tellAll(at); if (this.v >= 1 && !this.owe) return this.add(n, at); const k = Math.min(n, Math.max(0, 1 - this.v)); this.owe = (this.owe || 0) + n - k; if (k > 0) this.add(k, at); else this.mark(at); },
   clear() { this.owe = this.sure = 0; this.met = false; this.v = this.out = this.hid = 0; this.zone = null; this.seen = false; Watch.calm(); },
   update(dt) {
     if (!this.v || Watch.scene) { this.seen = false; return; } if (!this.zone) this.mark(); const f = Game.focus, z = this.zone, lv = this.level; this.seen = Watch.sees(Game.aimPoint());
@@ -94,7 +94,7 @@ const Watch = {
     const hot = p.lo || this.hot(); if (p.post) { if (dp > 75 && p.near || !hot && Heat.hid > 9 || dp > 200) p.post = null; else { if (dp < 60) p.near = true; if (p.lo && dp < 42 && this.shoots(P, lv)) return this.fightOn(p, dt, t, dp, lv); p.stop(dt); this.face(p, t, dt, 4); p.aiming = dp < 60; p.low = 0; return; } }
     if (home && hot && dp > 34) { p.aiming = false; p.low = 0; if (p.moveTo(c.pos.x, c.pos.z, 5.6, dt) < 2.6) this.board(p, c); return; }
     if (!hot) return this.search(p, dt, c, home);
-    if (lv === 1 || dp < 2.2) { p.aiming = false; p.low = 0; const v = P.veh; if (v && v.speed > 5 && dp < 6) return p.stop(dt); const d = p.goal(pp2.x, pp2.z, dp > (v ? 2.6 : 1.4) ? 5.9 : 0, dt), sp = Math.hypot(P.vel.x, P.vel.z); if ((this.free || !this.asked) && (v ? d < 3 && sp < 1.5 : d < 1.9 && sp < 3.4)) this.grab(dt * (v ? .6 : 1)); return; }
+    if (lv === 1 || dp < 2.2) { p.aiming = false; p.low = 0; const v = P.veh; if (v && v.speed > 5 && dp < 6) return p.stop(dt); const d = p.goal(pp2.x, pp2.z, dp > (v ? 2.6 : 1.4) ? 5.9 : 0, dt), sp = Math.hypot(P.vel.x, P.vel.z); if (dp < 5 && (this.free || !this.asked) && (v ? d < 3 && sp < 1.5 : d < 1.9 && sp < 3.4)) this.grab(dt * (v ? .6 : 1)); return; }
     if (p.lo && dp < 26 && this.shoots(P, lv)) return this.fightOn(p, dt, t, dp, lv); p.aiming = p.lo && dp < 26; p.low = 0; p.cov = null; if (p.lo && dp < 9) { p.stop(dt); this.face(p, t, dt); } else p.goal(pp2.x, pp2.z, p.aiming ? 2.6 : 4.8, dt);
   },
   // Nobody fires before the call to surrender, unless you shoot first or they already want you badly.
