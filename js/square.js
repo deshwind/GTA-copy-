@@ -133,6 +133,6 @@ const Square = {
   },
   // What the newsroom calls it. Kept on air for a while after the Watch has given up.
   HEAD: { dead: 'BODY FOUND IN @', robbery: 'STREET ROBBERY IN @', shop: 'SHOP HELD UP IN @', bank: 'BANK RAIDED IN @', threat: 'GUN PULLED IN @', gun: 'SHOTS FIRED IN @', pop: 'SHOTS FIRED IN @', knife: 'STABBING IN @', theft: 'CAR STOLEN IN @', crash: 'HIT AND RUN IN @', boom: 'EXPLOSION ROCKS @', punch: 'STREET FIGHT IN @' },
-  tellAll(i) { const v = i && Venue.at({ x: i.x, y: 3.2, z: i.z }), h = i && this.HEAD[i.dead ? 'dead' : i.kind === 'robbery' && v ? v.kind === 'bank' ? 'bank' : 'shop' : i.kind]; if (!h) return; this.crime = h.replace('@', districtAt(i.x, i.z).toUpperCase()); this.crimeT = Game.time + 420; this.key = ''; },
+  tellAll(i) { const v = i && Venue.at({ x: i.x, y: 3.2, z: i.z }), h = i && this.HEAD[i.dead ? 'dead' : i.kind === 'robbery' && v ? v.kind === 'bank' ? 'bank' : 'shop' : i.kind]; if (i && i.kind !== 'shop') Radio.report(i.dead ? 'dead' : i.kind === 'robbery' && v && ['mart', 'fuel', 'bank'].includes(v.kind) ? (v.kind === 'bank' ? 'bank' : 'shop') : i.kind, i); if (!h) return; this.crime = h.replace('@', districtAt(i.x, i.z).toUpperCase()); this.crimeT = Game.time + 420; this.key = ''; },
   face(g, x, y, s) { if (this.shot) return g.drawImage(this.shot, x, y, s, s); g.fillStyle = '#5a6068'; g.beginPath(); g.arc(x + s / 2, y + s * .42, s * .2, 0, TAU); g.ellipse(x + s / 2, y + s * 1.02, s * .36, s * .34, 0, Math.PI, 0); g.fill(); }
 };

@@ -52,7 +52,7 @@ const STREET = `if(an.y>.6||L==2){bool town=vWP.x>-217.2&&vWP.x<287.2&&vWP.z>-21
           float jn=(1.-smoothstep(.008,.02+fw,dj))*min(1.,.035/(.02+fw)),weed=smoothstep(.52,.7,gNs(vWP.xz*.7+17.))*smoothstep(.09,.0,dj+(gNs(vWP.xz*14.)-.5)*.07);diffuseColor.rgb*=mix(.84,1.,smoothstep(0.,.16,dj+(gNs(vWP.xz*6.)-.5)*.08));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.043,.04),jn*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.024)*mix(.6,1.3,al*.7),weed*.5*step(vWP.y,12.));}
         }`;
 async function loadAssets(progress) {
-  const L = [...SURF.map(s => 's_' + s), ...FACADES.map(s => 'f_' + s), ...CAST.map(s => 'p_' + s), 'scan', 'fleet', 'shops', 'anim', 'anim2', 'anim3', 'car', 'kit', 'kit3', 'kit4', 'ads', 'rooms', 'arms', 'arms2', 'v_cafe', 'v_shop', 'v_clinic', 'v_bank', 'v_mart', 'v_arms', 'v_home', 'v_garage', 'noise']; let n = 0;
+  const L = [...SURF.map(s => 's_' + s), ...FACADES.map(s => 'f_' + s), ...CAST.map(s => 'p_' + s), 'scan', 'fleet', 'shops', 'anim', 'anim2', 'anim3', 'car', 'kit', 'kit3', 'kit4', 'ads', 'rooms', 'arms', 'arms2', 'v_cafe', 'v_shop', 'v_clinic', 'v_bank', 'v_mart', 'v_arms', 'v_home', 'v_garage', 'v_club', 'v_pickle', 'v_station', 'noise']; let n = 0;
   const one = k => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/' + k + '.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + k)); document.head.append(s); }).then(async () => {
     const d = ASSETS[k]; await Promise.all(Object.keys(d).filter(q => typeof d[q] === 'string' && d[q].startsWith('data:image')).map(async q => { const im = new Image(); im.src = d[q]; await im.decode(); IMG[k + '.' + q] = im; delete d[q]; })); progress(++n / L.length);
   });

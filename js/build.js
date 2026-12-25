@@ -36,7 +36,7 @@ const Build = {
     if (style === 'A' || style === 'L') for (const [a, b] of [[1, -1], [-1, -1]]) for (let i = 0; i < n; i++) Kit.add(ch, 'X_pipe', x + a * (w / 2 - .25), y + i * H, z + b * d / 2, Math.PI, 1, H / 3.4, 1, hx4(p[0]), hx4(tr));
     Solid.box(x, z, w, d, y - 1, y + h + (o.flat ? 0 : .6)); return { p, tr, lay, n, H };
   },
-  shops: ['Gull & Anchor', 'Noodle Tide', 'Kettle Records', 'Madam Plum', 'The Dry Dock', 'Ferro Bakery', 'Loose Change', 'Odd Socks', 'Night Post', 'Pocket Cinema', 'Lucky Bream', 'Halyard Books', 'Copper Kettle Repairs', 'Salt & Thread', 'Bright Eye Opticians', 'The Paper Lantern', 'Oluwa Tailoring', 'Two Pigeons Deli', 'Marrow & Sons', 'Third Wave Laundry', 'Ropewalk Hardware', 'Fig Tree Grocer', 'Minnow Toys', 'Velvet Barber', 'Slow Boat Tea', 'Corner Pharmacy', 'Hull & Hammer Gym', 'Lamplight Antiques', 'Pickle House', 'Sunday Camera', 'Old Fort Cycles', 'Pearl Diner'], si: 0,
+  shops: ['Gull & Anchor', 'Noodle Tide', 'Kettle Records', 'Madam Plum', 'The Dry Dock', 'Ferro Bakery', 'Loose Change', 'Odd Socks', 'Night Post', 'Pocket Cinema', 'Lucky Bream', 'Halyard Books', 'Copper Kettle Repairs', 'Salt & Thread', 'Bright Eye Opticians', 'The Paper Lantern', 'Oluwa Tailoring', 'Two Pigeons Deli', 'Marrow & Sons', 'Third Wave Laundry', 'Ropewalk Hardware', 'Fig Tree Grocer', 'Minnow Toys', 'Velvet Barber', 'Slow Boat Tea', 'Corner Pharmacy', 'Hull & Hammer Gym', 'Lamplight Antiques', 'Thimble & Co', 'Sunday Camera', 'Old Fort Cycles', 'Pearl Diner'], si: 0,
   // Street level: shops on the pavement sides, service doors on the alley sides.
   street(x, z, w, d, y, h, wall, isFront, ven) {
     const R = this.R, ch = Kit.chunk(), lay = wall.lay; this.faces(x, z, w, d).forEach((f, k) => {

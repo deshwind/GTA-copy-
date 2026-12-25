@@ -8,7 +8,7 @@ const Venue = {
   src: k => 'v_' + (k === 'fuel' ? 'mart' : k),
   // Walls with a real doorway instead of one solid block.
   solids(v, X, Z, w, d, y, h) {
-    const W = v.w / 2, f = Z + d / 2, D = v.d, S = (x0, x1, z0, z1, a = y - 1, b = y + h) => Solid.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, a, b), dx = v.door.x, k = .85 * v.w / (h > 4 ? 16 : 14.4), B = Build.B, dk = Build.dark, box = (x0, x1, z0, z1, a, b) => B.box(x1 - x0, b - a, z1 - z0, dk, (x0 + x1) / 2, a, (z0 + z1) / 2);
+    const W = v.w / 2, f = Z + d / 2, D = v.d, S = (x0, x1, z0, z1, a = y - 1, b = y + h) => Solid.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, a, b), dx = v.door.x, k = v.kind === 'club' ? .8 : .85 * v.w / (h > 4 ? 16 : 14.4), B = Build.B, dk = Build.dark, box = (x0, x1, z0, z1, a, b) => B.box(x1 - x0, b - a, z1 - z0, dk, (x0 + x1) / 2, a, (z0 + z1) / 2);
     S(X - w / 2, X - W, f - d, f); S(X + W, X + w / 2, f - d, f); S(X - W, X + W, f - d, f - D); if (v.kind === 'garage') { for (const [a, b] of [[-W, -W + .3], [-.25, .25], [W - .3, W]]) S(X + a, X + b, f - .5, f + .05); S(X - W, X + W, f - .5, f + .05, y + 2.72, y + h); v.leaf = [-1, 1].map(e => S(X + e * 3.64 - 3.39, X + e * 3.64 + 3.39, f - .3, f - .06, y - .5, y + 2.72)); } else { S(X - W, dx - k, f - .28, f); S(dx + k, X + W, f - .28, f); }
     box(X - w / 2 + 1.15, X - W - .03, f - d + 1.15, f - 1.15, y, y + h); box(X + W + .03, X + w / 2 - 1.15, f - d + 1.15, f - 1.15, y, y + h); box(X - W - .1, X + W + .1, f - d + 1.15, f - D - .03, y, y + h); box(X - W, X + W, f - .42, f - .16, y + h - .34, y + h - .02); box(X - W - .04, X - W - .01, f - 1.2, f - .13, y, y + h); box(X + W + .01, X + W + .04, f - 1.2, f - .13, y, y + h);
     for (const s of ASSETS[this.src(v.kind)].sol) { const o = S(X + s[0], X + s[1], f + s[2], f + s[3], y, y + Math.max(.64, s[4])); o.furn = true; }
@@ -16,16 +16,16 @@ const Venue = {
   material() {
     const m = new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: .14 }); m.defines = { STANDARD: '', NO_WET: '' }; GFX.own(m);
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, GFX.U, this.U, { lab: { value: this.prints() } });
+      Object.assign(s.uniforms, GFX.U, this.U, Places.CL, { lab: { value: this.prints() } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 kc,mt,lt;attribute float lw;varying vec4 vKC;varying vec3 vLT,vWP,vWN;varying vec2 vLU;flat varying vec4 vMT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKC=kc;vLT=lt.xyz;vLU=vec2(lt.w,lw);vMT=mt;vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=objectNormal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        ${TAP}uniform float vd,vn;uniform sampler2D lab;varying vec4 vKC;varying vec3 vLT,vWP,vWN;varying vec2 vLU;flat varying vec4 vMT;vec3 nm=vec3(0.);float rg=-1.;`)
+        ${TAP}uniform float vd,vn;uniform sampler2D lab;varying vec4 vKC;varying vec3 vLT,vWP,vWN;varying vec2 vLU;flat varying vec4 vMT;${Places.GLSL}vec3 nm=vec3(0.);float rg=-1.;`)
         .replace('#include <color_fragment>', `vec3 wn=normalize(vWN);diffuseColor.rgb=vKC.rgb*vKC.rgb;int L=int(vMT.x+.5),kd=int(vMT.y+.5);if(L>0){${PHOTO.split('if(ax!=1&&(L==3')[0]}if(int(vMT.x+.5)==${LAY.plaster})diffuseColor.rgb=mix(diffuseColor.rgb,vKC.rgb*vKC.rgb,.62);}
           if(kd>99){float ce=float(kd-100);vec4 pr=texture2D(lab,(vec2(mod(ce,8.),floor(ce/8.))+.006+vec2(vLU.x,1.-vLU.y)*.988)/vec2(8.,4.));diffuseColor.rgb=mix(diffuseColor.rgb,pr.rgb*pr.rgb,pr.a);}vec3 alb=diffuseColor.rgb;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rg<0.?vMT.z/255.:clamp(min(rg*1.05,vMT.z/255.+.25),.25,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMT.w/255.*.6;')
         .replace('#include <normal_fragment_maps>', 'if(rg>=0.)normal=normalize((viewMatrix*vec4(normalize(wn+nm*.6),0.)).xyz);')
         .replace('#include <emissivemap_fragment>', `vec3 LA=vLT*vLT*6.,V=normalize(cameraPosition-vWP),N2=normalize(wn+nm*.7);float DL=vKC.a*vKC.a*6.,bump=1.+dot(nm,vec3(.35,.5,.35))*.35;
-          vec3 E=LA*vn+vec3(.8,.92,1.)*DL*vd;totalEmissiveRadiance+=kd==4?alb*(.5+vn*2.2):alb*E*bump;
+          vec3 E=LA*vn+vec3(.8,.92,1.)*DL*vd+clubL(vWP,N2);totalEmissiveRadiance+=kd==4?alb*(.5+vn*2.2):alb*E*bump;
           {float ro=vMT.z/255.;vec3 R=reflect(-V,N2);float F=pow(1.-max(dot(V,N2),0.),4.),g=smoothstep(.6,.15,ro);totalEmissiveRadiance+=E*(.03+F*.35)*g*(.4+.9*smoothstep(-.2,.9,R.y))+alb*E*vMT.w/255.*.6*smoothstep(-.4,.8,R.y);}`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=0.;reflectedLight.indirectSpecular*=.35;');
     };
@@ -33,15 +33,15 @@ const Venue = {
   },
   // Lets anything that moves pick up the room's light when it walks in.
   light(s) {
-    Object.assign(s.uniforms, this.U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>', '#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;' + this.GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{vec4 rm=roomAt(vRP);if(rm.a>.5){vec3 wn2=normalize((vec4(normal,0.)*viewMatrix).xyz);rm.rgb=mix(rm.rgb,vec3(dot(rm.rgb,vec3(.3,.59,.11))),.55);reflectedLight.indirectDiffuse=diffuseColor.rgb*rm.rgb*(.62+.42*wn2.y+.16*wn2.z);reflectedLight.indirectSpecular*=.16;}}');
+    Object.assign(s.uniforms, this.U, Places.CL); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>', '#include <project_vertex>\nvRP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;' + this.GLSL + Places.GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{vec4 rm=roomAt(vRP);if(rm.a>.5){vec3 wn2=normalize((vec4(normal,0.)*viewMatrix).xyz);rm.rgb=mix(rm.rgb,vec3(dot(rm.rgb,vec3(.3,.59,.11))),.55);rm.rgb+=clubL(vRP,wn2);reflectedLight.indirectDiffuse=diffuseColor.rgb*rm.rgb*(.62+.42*wn2.y+.16*wn2.z);reflectedLight.indirectSpecular*=.16;\n#ifdef BODY\n{IncidentLight kl;kl.color=rm.rgb*.085;kl.direction=normalize((viewMatrix*vec4(.25,.86,.45,0.)).xyz);kl.visible=true;RE_Direct(kl,geometry,material,reflectedLight);}\n#endif\n}}');
   },
   init(scene) {
     this.mat = this.material(); this.glass = new THREE.MeshStandardMaterial({ color: 0xdcebe8, roughness: .04, metalness: 1, transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.glass.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor=vec4(outgoingLight,.035+.6*pow(1.-abs(dot(normalize(vViewPosition),normal)),4.));'); }; this.glass.customProgramCacheKey = () => 'pane';
     const made = {}; this.list.forEach(v => { const same = made[v.kind]; if (same) return this.stand(scene, v, same); 
       const d = ASSETS[this.src(v.kind)], g = new THREE.BufferGeometry(), q = unb64(d.p, Int16Array), n = d.n, p = new Float32Array(n * 3), l = unb64(d.l, Uint8Array), T = d.big ? Uint32Array : Uint16Array; for (let k = 0; k < n; k++) for (let e = 0; e < 3; e++) p[k * 3 + e] = q[k * 4 + e] * d.sc; let r = [0, 0, 0]; for (let k = 0; k < n; k++) for (let e = 0; e < 3; e++) r[e] += (l[k * 4 + e] / 255) ** 2 * d.k / n; const kc = unb64(d.c, Uint8Array); if (v.kind === 'fuel') for (let k = 0; k < n * 4; k += 4) { const c = kc[k] << 16 | kc[k + 1] << 8 | kc[k + 2]; if (c === 0xc8452f) { kc[k] = 31; kc[k + 1] = 74; kc[k + 2] = 134; } else if (c === 0xf0e6cf) { kc[k] = 238; kc[k + 1] = 214; kc[k + 2] = 128; } }
       const at = (a, k, u) => new THREE.BufferAttribute(a, k, u); g.setAttribute('position', at(p, 3)); g.setAttribute('normal', at(unb64(d.nr, Int8Array), 4, true)); { const nr = unb64(d.nr, Int8Array), lw = new Uint8Array(n); for (let k = 0; k < n; k++) lw[k] = nr[k * 4 + 3] * 2; g.setAttribute('lw', at(lw, 1, true)); } g.setAttribute('kc', at(kc, 4, true)); g.setAttribute('lt', at(l, 4, true)); g.setAttribute('mt', at(unb64(d.m, Uint8Array), 4)); const G = g.clone(); g.setIndex(at(unb64(d.i, T), 1)); G.setIndex(at(unb64(d.g, T), 1)); g.computeBoundingSphere(); G.boundingSphere = g.boundingSphere; this.stand(scene, v, made[v.kind] = { g, G, r });
-    }); for (const k of ['cafe', 'shop', 'clinic', 'bank', 'mart', 'arms', 'home', 'garage']) delete ASSETS['v_' + k]; this.cover(scene, Game.renderer);
+    }); for (const k of ['cafe', 'shop', 'clinic', 'bank', 'mart', 'arms', 'home', 'garage', 'club', 'pickle', 'station']) delete ASSETS['v_' + k]; this.cover(scene, Game.renderer);
   },
   stand(scene, v, { g, G, r }) {
       const grp = v.group = new THREE.Group(), m = new THREE.Mesh(g, this.mat), gl = new THREE.Mesh(G, this.glass); m.receiveShadow = true; m.castShadow = true; grp.add(m, gl); grp.position.set(v.x, v.y, v.z); scene.add(grp); for (const f of v.front) { const e = new THREE.Mesh(this.pane(f[0]), this.glass); e.position.set(f[1] - v.x, 0, 0); e.scale.set(f[2], f[3], 1); grp.add(e); }

@@ -24,26 +24,44 @@ const Skins = {
     } catch (e) { this.off = true; t && t.kill(); n && n.kill(); } this.busy = false;
   }
 };
+// How light behaves on a person. Skin: red light travels furthest under the surface, so shadows end in a warm edge, and a thin oily film gives a second, sharper shine.
+// Hair: each strand is a little mirror, so the shine runs across the strands in two bands. Cloth: fine fibres catch light at grazing angles.
+const BODY_LIGHT = `#include <lights_physical_pars_fragment>
+#undef RE_Direct
+vec3 bN,hT;
+void RE_Body(const in IncidentLight dl,const in GeometricContext g,const in PhysicalMaterial m,inout ReflectedLight r){
+  vec3 L=dl.direction,V=g.viewDir,N=g.normal,C=dl.color*PI,H=normalize(L+V);float nl=dot(N,L),n0=max(nl,0.),nv=max(dot(N,V),0.),cl=max(0.,1.-sk-hr-vEy);
+  vec3 w=vec3(.085,.03,.015)*sk+.1*cl,s=mix(vec3(nl),vec3(dot(bN,L)),vec3(.3,.16,.08)*sk),d=clamp((s+w)/((1.+w)*(1.+w)),0.,1.);
+  if(hr>.01){vec3 a=normalize(hT-N*(.1+.5*hs)),b=normalize(hT+N*(.14-.5*hs));float p=dot(a,H),q=dot(b,H);p=sqrt(max(0.,1.-p*p));q=sqrt(max(0.,1.-q*q));float e=smoothstep(-.25,.35,nl)*vAo;
+    r.directSpecular+=C*hr*e*(.35+.65*m.diffuseColor/max(max(m.diffuseColor.r,m.diffuseColor.g),.02))*(.013*pow(p,160.)+(.012+.075*m.diffuseColor)*pow(q,26.));d=mix(d,vec3(clamp(mix(.3,1.,nl),0.,1.)*.82),hr);}
+  r.directDiffuse+=C*d*BRDF_Diffuse_Lambert(m.diffuseColor);
+  float o=1.-hr;if(o>.01){vec3 f=BRDF_Specular_GGX(dl,V,N,m.specularColor,m.specularRoughness);if(sk>.01)f=mix(f,f*.6+BRDF_Specular_GGX(dl,V,N,m.specularColor,m.specularRoughness*.6)*.14,sk);r.directSpecular+=C*n0*f*o*mix(1.,vAo,.7*(1.-vEy));}
+  if(cl>.01){float f=1.-nv;f*=f;r.directDiffuse+=C*cl*vAo*(m.diffuseColor*.75+.012)*RECIPROCAL_PI*f*f*clamp(nl*.7+.3,0.,1.);}
+}
+#define RE_Direct RE_Body`;
 // Skin, cloth and hair. Bakes shading, lets light bleed through skin, and can re-dye clothes.
 function bodyMaterials(id, dye, face, legs = dye) {
   const hd = Skins.have.get(id), nm = hd ? hd.n : Cast[id].tn, o = { skinning: true, morphTargets: face, morphNormals: false }, skin = new THREE.MeshStandardMaterial({ ...o, map: hd ? hd.t : Cast[id].tm, normalMap: nm, roughness: .72, metalness: 0, envMapIntensity: .9 }), M = [skin]; skin.normalScale.set(1.1, 1.1);
   if (Cast[id].th) M.push(new THREE.MeshStandardMaterial({ ...o, map: Cast[id].th, alphaTest: .62, side: THREE.DoubleSide, roughness: .55 }), new THREE.MeshStandardMaterial({ ...o, map: Cast[id].th, alphaTest: .03, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: .55 }));
   M.forEach((m, k) => {
+    m.defines.BODY = '';
     m.onBeforeCompile = s => {
-      s.uniforms.dye = { value: dye || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.dyeL = { value: legs || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.nrmA = GFX.U.nrmA;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float vao,vey;varying float vAo,vEy;varying float vDi,vBy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=vao;vEy=vey;vBy=position.y;').replace('#include <project_vertex>', '#include <project_vertex>\nvDi=-mvPosition.z;').replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0].z-=.0014;\n#endif');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray nrmA;uniform vec4 dye,dyeL;varying float vAo,vEy;varying float vDi,vBy;float sk=0.;');
-      if (k) { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=mix(.35,1.,vAo);'); return; }
+      s.uniforms.dye = { value: dye || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.dyeL = { value: legs || new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.nrmA = GFX.U.nrmA; s.uniforms.skc = { value: Cast[id].skc }; s.uniforms.strand = { value: Cast[id].fem ? new V3(0, -.75, -.66) : new V3(0, -.3, .95) };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float vao,vey;varying float vAo,vEy;varying float vDi,vBy;varying vec3 vHT;uniform vec3 strand;').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvHT=normalMatrix*(skinMatrix*vec4(strand,0.)).xyz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=vao;vEy=vey;vBy=position.y;').replace('#include <project_vertex>', '#include <project_vertex>\nvDi=-mvPosition.z;').replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nvDirectionalShadowCoord[0].z-=.0014;\n#endif');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray nrmA;uniform vec4 dye,dyeL;uniform vec3 skc;varying float vAo,vEy;varying float vDi,vBy;varying vec3 vHT;float sk=0.,hr=0.,hs=0.;').replace('#include <lights_physical_pars_fragment>', BODY_LIGHT).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nbN=normalize(vNormal);\n#ifdef DOUBLE_SIDED\nbN*=gl_FrontFacing?1.:-1.;\n#endif\nhT=vHT-bN*dot(vHT,bN);hT=normalize(hT+vec3(1e-4));');
+      if (k) { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nhr=1.;hs=fract(dot(diffuseColor.rgb,vec3(7.3,9.1,11.7)))-.5;diffuseColor.rgb*=mix(.35,1.,vAo);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=.45*vAo;reflectedLight.indirectDiffuse*=1.3;'); Venue.light(s); return; }
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        {vec3 c=diffuseColor.rgb;float q=c.r/max(c.g,.002);sk=smoothstep(1.12,1.5,q)*smoothstep(.02,.07,c.r)*(vUv.x>.5?1.:step(c.b,c.g)*(1.-smoothstep(3.2,4.5,q)));sk*=1.-vEy;{float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,mix(vec3(l)*vec3(1.1,.98,.9),c,.6)*1.06,sk);}vec4 dq=dye;if(dyeL.w>1.){float leg=step(vUv.y,.462)*(vUv.x<.155||vUv.x>.35?1.:0.),boot=max(leg*step(vUv.y,.115),step(vBy,.17));dq=mix(dye,dyeL,leg);dq.a=.86*(1.-smoothstep(3.,4.4,q)*step(.06,c.r))*(1.-boot*step(.03,dyeL.r+dye.r));}if(vUv.x<.5&&dq.a>0.){float l=dot(c,vec3(.3,.55,.15));diffuseColor.rgb=mix(c,dq.rgb*l*3.2,dq.a*(1.-sk));}
+        {vec3 c=diffuseColor.rgb;float q=c.r/max(c.g,.002);sk=smoothstep(1.12,1.5,q)*smoothstep(.02,.07,c.r)*(vUv.x>.5?1.:step(c.b,c.g)*(1.-smoothstep(3.2,4.5,q)));sk*=1.-vEy;{float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,mix(vec3(l)*vec3(1.1,.98,.9),c,.72)*.98,sk);}vec4 dq=dye;if(dyeL.w>1.){float leg=step(vUv.y,.462)*(vUv.x<.155||vUv.x>.35?1.:0.),boot=max(leg*step(vUv.y,.115),step(vBy,.17));dq=mix(dye,dyeL,leg);dq.a=.86*(1.-smoothstep(3.,4.4,q)*step(.06,c.r))*(1.-boot*step(.03,dyeL.r+dye.r));}if(vUv.x<.5&&dq.a>0.){float l=dot(c,vec3(.3,.55,.15));diffuseColor.rgb=mix(c,dq.rgb*l*3.2,dq.a*(1.-sk));}
+        if(vUv.x>.5){float rl=dot(c,vec3(.3,.59,.11))/dot(skc,vec3(.3,.59,.11));hr=max(1.-smoothstep(.3,.52,rl),1.-sk)*(1.-vEy);sk*=1.-hr;diffuseColor.rgb*=1.-.3*hr;}
+        if(vEy>.01){vec3 e=diffuseColor.rgb;diffuseColor.rgb=mix(e,pow(e*1.08,vec3(1.45))*mix(.62,1.,vAo),vEy);}
         diffuseColor.rgb*=mix(vec3(1.),pow(vec3(max(vAo,.05)),mix(vec3(1.),vec3(.88,1.02,1.06),sk)),.92*(1.-.6*vEy));}`)
-        .replace('#include <roughnessmap_fragment>', 'vec4 nTex=texture2D(normalMap,vUv);float roughnessFactor=mix(max(.5,nTex.b),clamp(nTex.b,.3,.62),sk);roughnessFactor=mix(roughnessFactor,.07,vEy);')
+        .replace('#include <roughnessmap_fragment>', 'vec4 nTex=texture2D(normalMap,vUv);hs=nTex.x-.5;float roughnessFactor=mix(max(.5,nTex.b),clamp(nTex.b,.34,.6),sk);roughnessFactor=mix(roughnessFactor,.07,vEy);')
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;', 'vec3 mapN;mapN.xy=nTex.xy*2.-1.;mapN.xy*=1.-vEy;float nr=(1.-smoothstep(2.5,7.,vDi))*(1.-vEy);if(nr>0.){vec2 g=texture(nrmA,vec3(vUv*(vUv.x>.5?vec2(26.,13.):vec2(64.,32.)),vUv.x>.5?2.:3.)).xy-.5;mapN.xy+=g*nr*mix(.34,.2,sk);}mapN.z=sqrt(max(.01,1.-dot(mapN.xy,mapN.xy)));'))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS>0
-        {float nl=dot(normal,directionalLights[0].direction),w=clamp((nl+.42)/1.42,0.,1.)-clamp(nl,0.,1.);reflectedLight.directDiffuse+=sk*vAo*diffuseColor.rgb*directionalLights[0].color*max(w,0.)*vec3(.115,.075,.06);}
+        {float nl=dot(bN,directionalLights[0].direction),w=clamp((nl+.42)/1.42,0.,1.)-clamp(nl,0.,1.),sh=1.-clamp(gSun.r/max(directionalLights[0].color.r,1e-4),0.,1.);reflectedLight.directDiffuse+=sk*vAo*diffuseColor.rgb*directionalLights[0].color*max(w,0.)*sh*vec3(.06,.04,.033);reflectedLight.indirectDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.098,.09,.078)*(.6-.4*gN.y)*mix(.35,1.,vAo);}
         #endif
-        reflectedLight.indirectDiffuse*=1.45;`);
+        {float f=1.-max(dot(geometry.normal,geometry.viewDir),0.);f*=f;reflectedLight.indirectDiffuse*=1.45+max(0.,1.-sk-hr-vEy)*f*f*.9;reflectedLight.indirectSpecular*=mix(1.,.4,hr)*mix(vAo,.7,vEy);}`);
     Venue.light(s); }; m.customProgramCacheKey = () => 'body' + (k ? 1 : 0);
   }); return M;
 }
@@ -69,15 +87,22 @@ function closeMesh(c, hi) {
   g.boundingSphere = c.g.boundingSphere; return g;
 }
 const groups = (g, n0, n) => { g.addGroup(0, n0, 0); if (n > n0) { g.addGroup(n0, n - n0, 1); g.addGroup(n0, n - n0, 2); } };
+// The colour of this person's cheeks, read off their own texture, so the shader knows skin from hair.
+function skinTone(id) {
+  const d = ASSETS['p_' + id], P = unb64(d.pos, Int16Array), U = unb64(d.uv, Uint16Array), im = IMG[`p_${id}.map`], c = document.createElement('canvas'), W = c.width = 256, H = c.height = 128, g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); let b = -1, z = -1e9; for (let i = 0; i < d.nv; i++) if (P[i * 3 + 1] * d.ps > 1.45 && Math.abs(P[i * 3]) * d.ps < .02 && U[i * 2] > 32768 && P[i * 3 + 2] > z) { z = P[i * 3 + 2]; b = i; }
+  if (b < 0) return new THREE.Vector3(.4, .25, .18); const y = P[b * 3 + 1] * d.ps, L = []; for (let i = 0; i < d.nv; i++) { const dx = Math.abs(P[i * 3]) * d.ps, dy = P[i * 3 + 1] * d.ps - y; if (U[i * 2] > 32768 && dx < .055 && dx > .015 && dy > -.03 && dy < .02 && z * d.ps - P[i * 3 + 2] * d.ps < .07) { const q = g.getImageData(Math.min(W - 1, U[i * 2] / 65535 * W | 0), Math.min(H - 1, (1 - U[i * 2 + 1] / 65535) * H | 0), 1, 1).data; L.push([q[0], q[1], q[2]]); } }
+  if (!L.length) return new THREE.Vector3(.4, .25, .18); L.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); const m = L[L.length >> 1].map(v => Math.pow(v / 255, 2.2)); return new THREE.Vector3(...m);
+}
 function buildCast() {
   Bones.init();
   const A = ASSETS.anim; Clips.names = A.names; for (const k in A.clips) { const c = A.clips[k]; Clips[k] = { n: c.n, dur: c.dur, q: unb64(c.q, Int16Array), y: Array.from({ length: c.n }, (_, i) => c.root[i * 3 + 1] / 1.168) }; }
   { const B = ASSETS.anim2; for (const k in B.clips) { const c = B.clips[k], h = k[0] === 'f' ? .92 : .897, R = e => Array.from({ length: c.n }, (_, i) => c.root[i * 3 + e]); Clips[k] = { n: c.n, dur: c.dur, q: unb64(c.q, Int16Array), y: R(1).map(v => v / h), x: R(0), z: R(2), loop: true }; } delete ASSETS.anim2; }
   for (const id of CAST) {
+    const skc = skinTone(id);
     const d = ASSETS['p_' + id], raw = unb64(d.pos, Int16Array), P = Float32Array.from(raw, v => v * d.ps), r = { nv: d.nv, n0: d.n0, raw, P, N: unb64(d.nor, Int8Array), uv: unb64(d.uv, Uint16Array), si: unb64(d.si, Uint8Array), sw: unb64(d.sw, Uint8Array), idx: unb64(d.idx, Uint16Array), ao: unb64(d.ao, Uint8Array), mi: unb64(d.mi, Uint16Array), md: unb64(d.md, Int8Array), ms: d.ms }, g = new THREE.BufferGeometry(), at = (n, a, k, q) => g.setAttribute(n, new THREE.BufferAttribute(a, k, q));
     at('position', P, 3); at('normal', r.N, 3, true); at('uv', r.uv, 2, true); at('skinIndex', r.si, 4); at('skinWeight', r.sw, 4, true); at('vao', r.ao, 1, true); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); groups(g, d.n0, r.idx.length);
     g.boundingSphere = new THREE.Sphere(new V3(0, .95, 0), 1.5); const inv = [], world = []; const wm = i => { if (world[i]) return world[i]; const b = d.bones[i], m = new THREE.Matrix4().compose(new V3(b[2], b[3], b[4]), new Q(b[5], b[6], b[7], b[8]), new V3(1, 1, 1)); if (b[1] >= 0) m.premultiply(wm(b[1])); return world[i] = m; }; d.bones.forEach((b, i) => inv.push(wm(i).clone().invert()));
-    Cast[id] = { g, raw: r, inv, bones: d.bones, map: d.bones.map(b => A.names.indexOf(b[0])), fold: d.bones.some(b => b[0] === 'Root') ? null : { r: A.names.indexOf('Root') }, hip: d.bones.find(b => b[1] < 0)[3], fem: FEM(id), looks: {}, tm: tex(`p_${id}.map`), tn: tex(`p_${id}.nmap`, false), th: IMG[`p_${id}.omap`] && r.idx.length > d.n0 ? tex(`p_${id}.omap`) : null }; delete ASSETS['p_' + id];
+    Cast[id] = { g, raw: r, inv, bones: d.bones, map: d.bones.map(b => A.names.indexOf(b[0])), fold: d.bones.some(b => b[0] === 'Root') ? null : { r: A.names.indexOf('Root') }, hip: d.bones.find(b => b[1] < 0)[3], fem: FEM(id), looks: {}, skc, tm: tex(`p_${id}.map`), tn: tex(`p_${id}.nmap`, false), th: IMG[`p_${id}.omap`] && r.idx.length > d.n0 ? tex(`p_${id}.omap`) : null }; delete ASSETS['p_' + id];
   }
   Gait.init();
 }
