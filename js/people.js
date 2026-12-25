@@ -79,8 +79,7 @@ function buildCast() {
     g.boundingSphere = new THREE.Sphere(new V3(0, .95, 0), 1.5); const inv = [], world = []; const wm = i => { if (world[i]) return world[i]; const b = d.bones[i], m = new THREE.Matrix4().compose(new V3(b[2], b[3], b[4]), new Q(b[5], b[6], b[7], b[8]), new V3(1, 1, 1)); if (b[1] >= 0) m.premultiply(wm(b[1])); return world[i] = m; }; d.bones.forEach((b, i) => inv.push(wm(i).clone().invert()));
     Cast[id] = { g, raw: r, inv, bones: d.bones, map: d.bones.map(b => A.names.indexOf(b[0])), fold: d.bones.some(b => b[0] === 'Root') ? null : { r: A.names.indexOf('Root') }, hip: d.bones.find(b => b[1] < 0)[3], fem: FEM(id), looks: {}, tm: tex(`p_${id}.map`), tn: tex(`p_${id}.nmap`, false), th: IMG[`p_${id}.omap`] && r.idx.length > d.n0 ? tex(`p_${id}.omap`) : null }; delete ASSETS['p_' + id];
   }
-  // Stride length from the feet, so steps match ground speed.
-  for (const s of ['m', 'f']) for (const c of ['Walk', 'Run']) { const h = new Human(s === 'm' ? 'm1' : 'f1'), C = Clips[s + c]; let lo = 9, hi = -9; for (let i = 0; i < C.n; i++) { h.sample(C, i / C.n, h.buf); h.write(h.buf); h.mesh.updateMatrixWorld(true); const z = h.B.L_Foot.matrixWorld.elements[14]; lo = Math.min(lo, z); hi = Math.max(hi, z); } C.stride = (hi - lo) * (c === 'Run' ? 2.9 : 2.05); }
+  Gait.init();
 }
 const _q = new Q(), _q2 = new Q(), _q3 = new Q(), _v = new V3(), _w = new V3();
 // One table on the graphics chip holds the bones of everybody, 64 to a row. It is sent once a frame, however many people there are.
