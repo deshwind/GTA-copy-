@@ -58,7 +58,7 @@ class Ped {
   }
   physics(dt) {
     const p = this.pos; if (this.sit || this.hidden && this.mind) return; p.x += this.vel.x * dt; p.z += this.vel.z * dt; if (this.ghost > 0) this.ghost -= dt; else Solid.push(p, .34, p.y, 1.7);
-    const g = groundAt(p.x, p.z, p.y + .4); this.vel.y -= 20 * dt; p.y += this.vel.y * dt; const wet = g < -1.05 && p.y < -1;
+    const g = groundAt(p.x, p.z, p.y + .4); this.vel.y -= 20 * dt; p.y += this.vel.y * dt; const wet = g < -1.05 && p.y < (this.swim ? -.7 : -1);
     if (wet) { p.y = damp(p.y, -1 + Math.sin(this.phase + U.time.value * 2) * .06, 8, dt); this.vel.y = 0; this.vel.x *= 1 - dt * 2; this.vel.z *= 1 - dt * 2; this.swim = true; this.grounded = true; if (this !== Game.player.ped && !this.down) this.damage(12 * dt); }
     else { this.swim = false; if (p.y <= g) { if (this === Game.player.ped && this.vel.y < -15) Game.hurt((-this.vel.y - 14) * 7); p.y = g; this.vel.y = 0; this.grounded = true; } else if (p.y > g + .35) this.grounded = false; else if (this.vel.y <= 0) p.y = damp(p.y, g, 20, dt); }
   }

@@ -42,7 +42,15 @@ const STREET = `if(an.y>.6||L==2){bool town=vWP.x>-217.2&&vWP.x<287.2&&vWP.z>-21
               vec2 gp=vWP.xz*2.6,gi=floor(gp);float gh=gHs(gi+5.);if(gh<.13){float r=length(fract(gp)-.5-(vec2(fract(gh*71.),fract(gh*133.))-.5)*.6)+(gNs(vWP.xz*31.)-.5)*.03;diffuseColor.rgb*=1.-.45*smoothstep(.075,.05,r)*step(gh,.09)-.12*smoothstep(.3,.1,r);}
             #endif
             diffuseColor.rgb*=mix(.42,1.,smoothstep(.004,.013,dj))*mix(.86,1.,smoothstep(.0,.09,dj+(gNs(vWP.xz*9.)-.5)*.03))*mix(.8,1.,smoothstep(4.45,3.9,ed)+smoothstep(4.5,4.6,ed));vec2 s2=step(d.yx,d.xy);vec2 tl=(1.-smoothstep(.004,.016,dj))*(d.x<d.y?vec2(f.x<.5?1.:-1.,0.):vec2(0.,f.y<.5?1.:-1.));nm=nm*.8+vec3(tl.x,0.,tl.y)*.5;rg=clamp(nn.z,.7,.95);}
-        }}`;
+        }else if(L==15){vec2 S=vec2(4.7,5.3),g=(vWP.xz+vec2(1.3,2.1))/S,id=floor(g),f=fract(g),d=min(f,1.-f)*S;float dj=min(d.x,d.y),h=gHs(id+3.),fw=length(fwidth(vWP.xz))*.6,al=dot(cc.rgb,vec3(.333))*2.38;
+          float big=gNs(vWP.xz*.045)*.6+gNs(vWP.xz*.23)*.4,st=smoothstep(.5,.74,gNs(vWP.xz*.17+5.)*.62+gNs(vWP.xz*1.15)*.38);diffuseColor.rgb*=mix(.82,1.08,h)*mix(.66,1.14,big)*(1.-.3*st);rg=mix(rg,.7,st*.4);
+          float tl=vWP.x+sin(vWP.z*.055+1.)*4.2+sin(vWP.x*.03)*3.,ta=abs(abs(mod(tl,19.)-9.5)-.86);float tr=exp(-ta*ta/.022)*smoothstep(.4,.66,gNs(vec2(floor(tl/19.)*7.,vWP.z*.09)))*(.55+.45*gNs(vWP.xz*vec2(9.,1.4)));diffuseColor.rgb*=1.-.36*tr;
+          vec2 oc=vWP.xz/3.4,oi=floor(oc);float oh=gHs(oi+11.);if(oh<.3){float r=length((fract(oc)-.5-(vec2(fract(oh*71.),fract(oh*133.))-.5)*.5)*3.4)+(gNs(vWP.xz*4.3)-.5)*.34,R=mix(.12,.62,fract(oh*57.));float o=smoothstep(R,R*.35,r);diffuseColor.rgb*=1.-.58*o;rg=mix(rg,.42,o*.7);}
+          #ifdef HQ
+            float k=smoothstep(.52,.64,gNs(vWP.xz*.061+31.)*.7+gNs(vWP.xz*.24)*.3);if(k>.01){vec4 c3,n3;tap(vWP.xz/5.1,13,false,c3,n3);diffuseColor.rgb*=mix(1.,dot(c3.rgb,vec3(.333))*2.38,k*.85);nm=mix(nm,vec3(n3.x*2.-1.,0.,1.-n3.y*2.),k*.6);}
+          #endif
+          float jn=(1.-smoothstep(.008,.02+fw,dj))*min(1.,.035/(.02+fw)),weed=smoothstep(.52,.7,gNs(vWP.xz*.7+17.))*smoothstep(.09,.0,dj+(gNs(vWP.xz*14.)-.5)*.07);diffuseColor.rgb*=mix(.84,1.,smoothstep(0.,.16,dj+(gNs(vWP.xz*6.)-.5)*.08));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.043,.04),jn*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.024)*mix(.6,1.3,al*.7),weed*.5*step(vWP.y,12.));}
+        }`;
 async function loadAssets(progress) {
   const L = [...SURF.map(s => 's_' + s), ...FACADES.map(s => 'f_' + s), ...CAST.map(s => 'p_' + s), 'scan', 'fleet', 'shops', 'anim', 'car', 'kit', 'kit3', 'rooms', 'arms', 'arms2', 'v_cafe', 'v_shop', 'v_clinic', 'v_bank', 'v_mart', 'v_arms', 'noise']; let n = 0;
   const one = k => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/' + k + '.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + k)); document.head.append(s); }).then(async () => {

@@ -160,7 +160,8 @@ function buildWorld(scene) {
     const rk = smooth(.45, .75, slope + (vnoise(x / 9, z / 9) - .5) * .25), sd = Math.max(1 - smooth(1.9, 2.95, h), x > -215 && x < 292 ? smooth(236, 247, z + (vnoise(x / 14, z / 14) - .5) * 12) : 0);
     c.copy(cs.grass).lerp(cs.dry, smooth(.25, .85, n) * .85); if (x < -245 && x > -325 && z > 92 && z < 200) c.copy(Math.floor((z + 1000) / 20) % 2 ? cs.wheat : cs.crop);
     c.lerp(cs.rock, rk); c.lerp(cs.sand, sd); c.lerp(cs.wet, 1 - smooth(.1, .75, h)); c.lerp(cs.deep, 1 - smooth(-7, -.5, h)); tw[k * 3] = Math.max(.001, 1 - rk - sd); tw[k * 3 + 1] = sd; tw[k * 3 + 2] = rk * (1 - sd);
-    tc[k * 3] = c.r; tc[k * 3 + 1] = c.g; tc[k * 3 + 2] = c.b; tp.setY(k, h - (x > -212 && x < 282 && z > -212 && z < 212 ? .6 : 0));
+    tc[k * 3] = c.r; tc[k * 3 + 1] = c.g; tc[k * 3 + 2] = c.b; // Under the city the land drops away; its first row outside is pulled in to meet the edge of the road.
+    const inX = x > -217 && x < 287, inZ = z > -217 && z < 217; if (inX && inZ) { const ex = x === -215 ? -217 : x === 285 ? 287 : 0, ez = Math.abs(z) === 215 ? Math.sign(z) * 217 : 0; if (ex) tp.setX(k, ex); if (ez) tp.setZ(k, ez); tp.setY(k, ex || ez ? CITY_Y - .03 : h - .6); } else tp.setY(k, h);
   }
   tg.setAttribute('mixw', new THREE.BufferAttribute(tw, 3));
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
