@@ -83,7 +83,7 @@ Reply with one JSON object and nothing else, for example:
       case 'leave': go(T, () => { m.plan.lock = false; m.stroll(); }); break;
       case 'flee': go(700, () => { m.plan.lock = false; m.ped.flee(f); }); break;
       case 'go_to': { const q = Town.spot(r.target); if (q) go(T, () => { m.plan.lock = false; const v = q.stand ? q : null; m.set('errand', v ? { ...v.stand[0], ven: v } : { x: q.x + rand(-2, 2), z: q.z + rand(-2, 2) }, { dur: 30, lock: true }); }); break; }
-      case 'call_watch': go(T, () => { m.cl = 0; m.set('call', null, { dur: 9, lock: true, sev: .8, mood: 'angry' }); }); break;
+      case 'call_watch': go(T, () => { m.hush = 0; Crime.victim(m, 'threat', m.pos); }); break;
       case 'attack': go(Math.min(T, 1400), () => { m.set('brawl', null, { dur: 22, lock: true, mood: 'angry' }); }); break;
       case 'give_money': if (m.cash > 0 && Game.time - (m.gaveT || -1e3) > 240) { m.gaveT = Game.time; const n = Math.min(m.cash, 5 + Math.round(m.kind * 15)); m.cash -= n; Game.pay(n, `From ${m.first}`); } break;
       case 'hook_hint': { const h = this.hook(); if (h) { UI.way = { x: h.x, z: h.z }; UI.gpsT = 0; UI.toast('Brass hook marked', 'Follow the pink line on the map.'); } break; }

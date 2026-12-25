@@ -15,7 +15,7 @@ class Ped {
   damage(n, from, push) {
     if (this.state === 'dead') return; this.hp -= n; if (push) { this.vel.add(push); if (push.length() > 3) { this.state = 'hurt'; this.t = 2.5; this.grounded = false; this.vel.y = Math.max(this.vel.y, 2.6); } }
     if (this.hp <= 0) { this.state = 'dead'; this.t = 0; this.sit = false; this.act(null); if (this.mind) this.mind.died(from); if (from === 'player') Game.onKill(this); } else if (this.role === 'civ') { if (from === 'player' && this.mind) this.mind.hurtBy(from); else this.flee(Game.focus); }
-    if (from === 'player') { if (this.role === 'watch') Heat.add(.9); else if (this.role === 'civ') Heat.add(this.hp <= 0 ? 1 : .5); if (this.role === 'thug') this.alert = true; }
+    if (from === 'player') { if (this.role === 'watch' && (this.mind || this.hp > 0 || Heat.seen || Crime.officer(this.pos, false, this))) Heat.add(.9); if (this.role === 'thug') this.alert = true; }
   }
   flee(p) { if (this.role !== 'civ' || this.down) return; this.state = 'flee'; this.t = rand(6, 11); this.from = { x: p.x, z: p.z }; this.phone = false; this.act(null); if (this.sit) { this.sit = false; this.ghost = .9; } const v = Venue.at(this.pos); this.way = v ? Town.path(this.pos, { x: v.door.x + rand(-9, 9), z: v.door.z + 4 }).slice(0, -2) : null; }
   // Play a captured gesture over standing still; loops run until act(null).
@@ -256,7 +256,7 @@ class Vehicle {
 function blast(c, R, dmg, skip, byPlayer) {
   for (const v of vehicles.slice()) if (v !== skip) { const d = v.pos.distanceTo(c); if (d < R) { const k = 1 - d / R; v.byPlayer = byPlayer; v.damage(dmg * k * 1.6, byPlayer ? 'player' : null); v.vel.x += (v.pos.x - c.x) / (d + .5) * k * 10 / v.spec.mass; v.vel.z += (v.pos.z - c.z) / (d + .5) * k * 10 / v.spec.mass; } }
   for (const p of peds.slice()) if (p !== Game.player.ped) { const d = p.pos.distanceTo(c); if (d < R) { const k = 1 - d / R; p.damage(dmg * k * 1.5, byPlayer ? 'player' : null, new V3((p.pos.x - c.x) / (d + .3) * 11 * k, 5 * k + 2, (p.pos.z - c.z) / (d + .3) * 11 * k)); } } Minds.witness('boom', c, null, byPlayer);
-  const d = Game.focus.distanceTo(c); if (d < R && !Game.player.dead) { if (Game.player.veh) { if (Game.player.veh !== skip) Game.hurt(dmg * .25 * (1 - d / R)); } else Game.hurt(dmg * .8 * (1 - d / R)); } if (byPlayer) Heat.add(.8); Heist.boom(c, R, byPlayer); if (window.TargetHooks) TargetHooks.forEach(f => f(c, R));
+  const d = Game.focus.distanceTo(c); if (d < R && !Game.player.dead) { if (Game.player.veh) { if (Game.player.veh !== skip) Game.hurt(dmg * .25 * (1 - d / R)); } else Game.hurt(dmg * .8 * (1 - d / R)); } Heist.boom(c, R, byPlayer); if (window.TargetHooks) TargetHooks.forEach(f => f(c, R));
 }
 function collideVehicles(dt) {
   for (let i = 0; i < vehicles.length; i++) for (let j = i + 1; j < vehicles.length; j++) {

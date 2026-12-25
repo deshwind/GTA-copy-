@@ -10,10 +10,12 @@ const Heat = {
   rise(l) { if (!l && this.level) { this.car = Game.player.veh; UI.toast('The Watch is after you', 'Get out of the circle on your map and stay out of sight for 10 seconds.'); Watch.radio(`All units, trouble reported in ${districtAt(this.zone.x, this.zone.z)}.`, true); } else if (this.level > l) Watch.radio(pick(['Suspect is not slowing down. Sending more cars.', 'Requesting backup. This one is trouble.', 'All free units, join the pursuit.'])); },
   add(n, at) { if (Game.state !== 'play' || Game.player.dead || Watch.scene) return; const l = this.level; this.v = Math.min(5, this.v + n * (this.v > 3 ? .35 : this.v > 2 ? .5 : 1)); if (!this.seen) this.mark(at); this.rise(l); },
   atLeast(n, at) { if (Game.player.dead || Watch.scene) return; const l = this.level; if (l < n) this.v = n - .25; this.mark(at); this.rise(l); },
-  clear() { this.met = false; this.v = this.out = this.hid = 0; this.zone = null; this.seen = false; Watch.calm(); },
+  // Word from somebody on the phone. The first call is never worth more than one star: the rest waits until an officer sees who did it.
+  report(n, at) { if (this.v >= 1 && !this.owe) return this.add(n, at); const k = Math.min(n, Math.max(0, 1 - this.v)); this.owe = (this.owe || 0) + n - k; if (k > 0) this.add(k, at); else this.mark(at); },
+  clear() { this.owe = this.sure = 0; this.met = false; this.v = this.out = this.hid = 0; this.zone = null; this.seen = false; Watch.calm(); },
   update(dt) {
     if (!this.v || Watch.scene) { this.seen = false; return; } if (!this.zone) this.mark(); const f = Game.focus, z = this.zone, lv = this.level; this.seen = Watch.sees(Game.aimPoint());
-    if (this.seen) { this.met = true; z.x = damp(z.x, f.x, 6, dt); z.z = damp(z.z, f.z, 6, dt); this.hid = this.out = 0; this.car = Game.player.veh; } else this.hid += dt;
+    if (this.seen) { this.met = true; if (this.owe > .05 && (this.sure = (this.sure || 0) + dt) > 4) { const n = this.owe; this.owe = this.sure = 0; this.add(n); Watch.radio('Suspect confirmed, and it is serious. Take care, all units.', true); } z.x = damp(z.x, f.x, 6, dt); z.z = damp(z.z, f.z, 6, dt); this.hid = this.out = 0; this.car = Game.player.veh; } else this.hid += dt;
     // Lie low for long enough and the search closes in on the wrong place.
     z.r = damp(z.r, this.SIZE[lv] * clamp(1 - (this.hid - 25) / 60, .45, 1), 2.5, dt); if (!this.seen && dist2(f.x, f.z, z.x, z.z) > z.r) this.out += dt; else this.out = 0;
     if (this.out >= this.LOSE) { this.clear(); UI.toast('You lost them', 'The Watch has called off the search.'); Watch.radio('We have lost the suspect. All units, stand down.', true); Sound.ui(880); }
