@@ -1,0 +1,50 @@
+Brasshook uses these materials.
+
+Buildings, rooms, furniture, street furniture, knife and guns: modelled for this game in Blender.
+
+People and movement: Microsoft Rocketbox avatars, faces and animations (resized, recoloured and repacked)
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Sports car: "Car Concept" (c) 2024 Darmstadt Graphics Group GmbH, model and textures by Eric Chadwick,
+based on a public domain model by Unity Fan. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: simplified, repainted, badges and logos removed.
+
+Other vehicles, all from Sketchfab under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: resized, simplified, repainted, wheels and glass split off, badges, logos and number plates removed.
+  Saloon, taxi and Watch car: "Red Car" by exoad, https://sketchfab.com/3d-models/e9682f3ffef44d9db7283725f3e00b1d
+  Estate car: "Electric Car" by magicmouse, https://sketchfab.com/3d-models/c99e544549a244ce87938a9e3ab4e0e5
+  Compact: "Tico car" by Jamshidbek, https://sketchfab.com/3d-models/d9c29cddd29847b49682be539fa79cfc
+  Classic saloon: "Sedan Car" by gamerdum3, https://sketchfab.com/3d-models/2dc5c19d03bf481d863078b106b8e624
+  Coupe: "Black and white Car" by WarrenEaves, https://sketchfab.com/3d-models/e7e1a727e8fd40d3ac6d85727b726b8b
+  Pickup: "Pickup" by Krimzik, https://sketchfab.com/3d-models/aa1ff58f50ba4286b4e0c987824ed571
+  Van: "Van" by 3DDomino, https://sketchfab.com/3d-models/c89ad2900f504c20b9112267ed085670
+  Bus: "Bus_F" by gabagh.qardan, https://sketchfab.com/3d-models/38fe7e066b484e74ac726f5147745fd3
+  Refuse lorry: "Truck-Project" by miroslavstoqnov1163, https://sketchfab.com/3d-models/3e03fbff124f4a2fa366bd77b2efff11
+  Lorry: "Just a truck" by Shonan, https://sketchfab.com/3d-models/56f462ac530840999e3f17a0163fbcac
+  Parked articulated lorries: "Semi Truck" by Ervinas, https://sketchfab.com/3d-models/65d325c2fc9443d88c61dc01976b8291
+  Motorbike: "Mid-poly street motorcycle" by Tony Cheuk, https://sketchfab.com/3d-models/6c576c901a094b0d83e490a10c7b8021
+
+Surface photographs: ambientCG (https://ambientcg.com), CC0.
+Scanned trees, plants and street furniture: Poly Haven (https://polyhaven.com), CC0.
+
+3D engine: three.js, copyright (c) 2010-2021 three.js authors, MIT License.
