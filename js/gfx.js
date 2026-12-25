@@ -62,7 +62,7 @@ const unb64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (
 function tex(k, srgb = true, repeat = false) { const t = new THREE.Texture(IMG[k]); t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; }
 
 const GFX = {
-  exposure: 1, U: { colA: { value: null }, nrmA: { value: null }, wet: { value: 0 } },
+  exposure: 1, U: { colA: { value: null }, nrmA: { value: null }, wet: { value: 0 }, nf: { value: 0 } },
   arrays() {
     const mk = (key, n, alpha) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(n * n * 4 * SURF.length); g.translate(0, n); g.scale(1, -1); SURF.forEach((s, i) => { g.drawImage(IMG['s_' + s + '.' + key], 0, 0, n, n); const o = i * n * n * 4; d.set(g.getImageData(0, 0, n, n).data, o); if (alpha) { g.drawImage(IMG['s_' + s + '.' + alpha], 0, 0, n, n); const h = g.getImageData(0, 0, n, n).data; for (let k = 0; k < h.length; k += 4) d[o + k + 3] = h[k]; } }); const t = new THREE.DataTexture2DArray(d, n, n, SURF.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
     this.base = [mk('c', 1024, 'h'), mk('n', 512)]; [this.U.colA.value, this.U.nrmA.value] = this.base;

@@ -6,7 +6,7 @@ const Look = {
   q: { res: 100, view: 3, shadow: 3, plant: 3, crowd: 3, fx: 3, tex: 1 }, gl: 1, blur: true, sky: 'auto', weather(now) { Weather.mode = this.sky === 'auto' ? 'auto' : 'hold'; if (this.sky !== 'auto') Weather.set(this.sky, now); },
   max: { view: 4, shadow: 4, plant: 3, crowd: 4, fx: 3, tex: 2 },
   parts: [['res', 'Resolution'], ['view', 'Detail distance', ['Shortest', 'Short', 'Medium', 'Far', 'Furthest']], ['shadow', 'Shadows', ['Off', 'Low', 'Medium', 'High', 'Ultra']], ['plant', 'Trees and grass', ['Fewest', 'Few', 'Medium', 'Full']], ['crowd', 'People and traffic', ['Quiet', 'Light', 'Medium', 'Busy', 'Packed']], ['fx', 'Light effects', ['Off', 'Glow only', 'Standard', 'Cinematic']], ['tex', 'Surface detail', ['Simple', 'Rich', 'Rich and sharp']]],
-  t_: { kit: [20, 36, 60, 118, 165], prop: [.32, .5, .72, 1, 1], face: [2.5, 5, 9, 15, 22], map: [512, 1024, 2048, 2048, 3072], cas: [0, 1, 1, 3, 3], dome: [512, 768, 1024, 1024, 1536], grass: [0, 2600, 9000, 26000], people: [8, 14, 24, 34, 44], fill: [6, 11, 18, 24, 32], cars: [7, 11, 15, 20, 26], idle: [3, 5, 8, 9, 12], rim: [16, 32, 60, 90, 150] },
+  t_: { kit: [20, 36, 60, 118, 165], prop: [.32, .5, .72, 1, 1], face: [2.5, 5, 9, 15, 22], map: [512, 1024, 2048, 2048, 3072], cas: [0, 1, 1, 3, 3], dome: [512, 768, 1024, 1024, 1536], grass: [0, 2600, 9000, 26000], people: [8, 14, 24, 34, 44], fill: [6, 11, 18, 24, 32], cars: [7, 11, 15, 20, 26], idle: [3, 5, 12, 26, 42], rim: [16, 32, 60, 90, 150] },
   of(k, p) { return this.t_[k][this.q[p]]; },
   chip() { const g = Game.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; },
   // Which preset a graphics chip can be expected to carry.

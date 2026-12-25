@@ -5,6 +5,7 @@ const UI = {
   flash: 0, mark: 0, lines: [], way: null, gps: [], gpsT: 0,
   init() {
     this.mini = $('mini').getContext('2d'); this.bigc = $('bigmap').getContext('2d'); this.heatEl = $('heat').children;
+    for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { if (Game.state === 'title') Sound.start(); }, { once: true }); // browsers allow music only after a first click
     $('play').onclick = () => { document.body.className = 'play'; Game.start(); }; $('resume').onclick = () => this.resume(); $('respawn').onclick = () => { this.resume(); if (Game.player.veh) Game.leave(true); const e = nearestEdge(Game.focus.x, Game.focus.z), q = e.e.pts[e.i]; Game.player.ped.pos.set(q.x, groundAt(q.x, q.z, 9) + .3, q.z); }; $('quit').onclick = () => { if (Missions.active) { this.resume(); Missions.fail('You walked away.'); } else this.hint('No job running'); };
     $('wipe').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { try { localStorage.removeItem('brasshook-v1'); localStorage.removeItem('brasshook-minds'); } catch (x) {} Game.save = Minds.save = () => {}; location.reload(); } else { b.dataset.sure = 1; b.textContent = 'Really erase progress?'; } };
     const s = $('sens'), v = $('vol'), i = $('inv'); this.gfxPanel();

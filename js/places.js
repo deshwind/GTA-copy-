@@ -45,12 +45,15 @@ const Places = {
     const cg = new THREE.CylinderGeometry(1, .1, 1, 30, 10, true); cg.translate(0, .5, 0); cg.rotateX(Math.PI / 2); this.beams = new THREE.InstancedMesh(cg, new THREE.ShaderMaterial({ uniforms: { t: this.LED.t }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'attribute vec3 bc;varying vec3 c,wp;varying float k,e;void main(){c=bc;k=position.z;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);wp=w.xyz;vec3 n=normalize(mat3(instanceMatrix)*vec3(position.xy,0.)),v=normalize(cameraPosition-w.xyz);e=abs(dot(n,v));gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'uniform float t;varying vec3 c,wp;varying float k,e;void main(){float hz=.65+.35*sin(wp.x*2.1+t*.35+sin(wp.z*1.7-t*.2)*1.4)*sin(wp.y*2.6-t*.27+wp.z);float a=pow(1.-k,1.15)*smoothstep(.02,.8,e)*.17*hz+exp(-k*46.)*.7;gl_FragColor=vec4(c*a,1.);}' }), 6);
     this.beams.geometry.setAttribute('bc', new THREE.InstancedBufferAttribute(new Float32Array(18), 3)); this.lens.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(18), 3); for (const m of [this.heads, this.lens, this.beams]) { m.frustumCulled = false; G.add(m); } this.beams.renderOrder = 5;
     // Mirror ball.
-    const mb = this.ball = new THREE.Mesh(new THREE.SphereGeometry(.36, 40, 24), new THREE.MeshStandardMaterial({ color: 0xe8ecef, metalness: 1, roughness: .12, flatShading: true, envMapIntensity: 1.6, emissive: 0x24202c })); mb.position.set(-1, 2.98, -8.8); G.add(mb);
+    const mb = this.ball = new THREE.Mesh(new THREE.SphereGeometry(.36, 40, 24), new THREE.ShaderMaterial({ uniforms: { cp: this.CL.cp, cc: this.CL.cc, cw: this.CL.cw }, vertexShader: 'varying vec2 u;varying vec3 p;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `uniform vec4 cp[6],cw;uniform vec3 cc[6];varying vec2 u;varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*45758.5);}
+      void main(){float row=floor(u.y*26.),la=((row+.5)/26.-.5)*3.14159,n=max(6.,floor(cos(la)*56.));vec2 g=vec2(u.x*n,u.y*26.),c=vec2(floor(g.x),row),q=abs(fract(g)-.5);float lo=(c.x+.5)/n*6.28318;vec3 N=normalize((modelM*vec4(-cos(lo)*cos(la),sin(la),sin(lo)*cos(la),0.)).xyz)+(vec3(h(c),h(c+3.),h(c+9.))-.5)*.09;N=normalize(N);vec3 V=normalize(p-cameraPosition),r=reflect(V,N);
+        vec3 o=cw.rgb*(.05+.16*h(c+floor(r.xy*7.)))+vec3(.05,.05,.06)*(.4+max(r.y,0.));for(int i=0;i<6;i++){vec3 L=normalize(cp[i].xyz-p);float k=max(dot(r,L),0.);o+=cc[i]*(pow(k,26.)*1.3+pow(k,260.)*9.);}
+        o+=vec3(1.,.97,.92)*pow(max(dot(r,normalize(vec3(.35,-.2,.9))),0.),90.)*3.;float e=smoothstep(.5,.43,max(q.x,q.y));gl_FragColor=vec4(o*mix(.12,1.,e),1.);}`.replace('modelM*', 'mM*').replace('uniform vec4 cp', 'uniform mat4 mM;uniform vec4 cp') })); mb.material.uniforms.mM = { value: mb.matrixWorld }; mb.position.set(-1, 2.98, -8.8); G.add(mb);
     // The name, twice: over the door outside, and on the screen that hides the room.
     const neon = (w, h, W2, H2, draw) => { const t = canvasTex(W2, H2, draw, false), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(1.5, 1.5, 1.5) })); return m; };
     const tube = (g, text, x, y, px, c, w) => { g.textAlign = 'center'; g.textBaseline = 'middle'; do { g.font = `italic 700 ${px}px Georgia,serif`; px -= 3; } while (g.measureText(text).width > w); g.lineJoin = 'round'; for (const [b, l, s] of [[46, 15, c], [22, 10, c], [8, 6, c], [0, 2.4, '#fff4fb']]) { g.shadowBlur = b; g.shadowColor = c; g.strokeStyle = s; g.lineWidth = l * px / 120; g.strokeText(text, x, y); } g.shadowBlur = 0; };
     const name = (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); tube(g, 'The Undertow', w / 2, h * .42, h * .5, '#ff3f9c', w * .9); g.strokeStyle = '#38d8ff'; for (const [b, l] of [[30, 9], [6, 5]]) { g.shadowBlur = b; g.shadowColor = '#38d8ff'; g.lineWidth = l * h / 300; g.beginPath(); for (let x = w * .12; x < w * .88; x += 4) { const y = h * .8 + Math.sin(x / w * 26) * h * .045; x === w * .12 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } g.shadowBlur = 0; };
-    const a = neon(3.2, .94, 1024, 300, name); a.position.set(1.85, 1.62, -2.73); G.add(a); const o = this.sign = neon(7.4, 2.17, 1400, 410, name); o.position.set(v.x - 2.6, v.y + 2.55, v.z + .42); scene.add(o);
+    const a = neon(3.2, .94, 1024, 300, name); a.position.set(1.85, 1.62, -2.73); G.add(a); const o = this.sign = neon(7.4, 2.17, 1400, 410, name); o.position.set(v.x - 3.5, v.y + 2.55, v.z + .42); scene.add(o);
     const wc = (t, x, c) => { const m = neon(1.3, .3, 512, 118, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); tube(g, t, w / 2, h / 2, 84, c, w * .9); }); m.position.set(x, 2.78, -16.88); G.add(m); }; wc('toilets', 7.55, '#5fa8ff');
     this.spots(v, s);
   },
@@ -81,7 +84,7 @@ const Places = {
   want() { const h = W.hour; return Math.round(Look.of('people', 'crowd') * (has(h, 20, 4) ? 1.25 : has(h, 16, 20) ? .8 : .45)) + 1; },
   /* ---------- every frame ---------- */
   update(dt) {
-    const v = this.club; if (!v) return; const F = Game.focus, d = dist2(F.x, F.z, v.x, v.z - 6); this.folk(dt, d); this.dance(dt); this.door(dt);
+    const v = this.club; if (!v) return; const F = Game.focus, d = dist2(F.x, F.z, v.x, v.z - 6); this.folk(dt, d); this.dance(dt); this.door(dt); this.hum(dt);
     if (this.menuM) for (const m of this.menuM) m.color.setScalar(lerp(.62, .42, W.night)); this.sign.material.color.setScalar(lerp(.35, 1.7, W.night) * (Math.sin(Game.time * 31) > .985 ? .5 : 1)); const on = this.on = v.group.visible; this.CL.cb.value.set(on ? v.x - v.w / 2 : 1e6, v.z - v.d, on ? v.x + v.w / 2 : 1e6, v.z); if (on) this.show(dt);
   },
   // The lights follow the record: two bars to a look, a hit on every beat.
@@ -127,7 +130,15 @@ const Places = {
   /* ---------- the music: loud inside, a thump through the wall outside ---------- */
   track() { return this.alt ? 'club2' : 'club1'; },
   sound() {
-    const v = this.club; if (!v || Game.state === 'title') return null; const p = Game.camera.position, inn = Venue.at(p) === v; if (inn) return { id: this.track(), g: .62, f: 18000 }; const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(p.x - v.x) - 7), Math.max(0, p.z - v.z, v.z - v.d - p.z))); if (d > 26) return null; return { id: this.track(), g: .5 * (1 - d / 26) ** 1.6, f: 210 + 150 * Math.max(0, 1 - d / 7), x: Radio.side(v.x, v.z) };
+    const v = this.club; if (!v || Game.state === 'title') return null; const p = Game.camera.position, inn = Venue.at(p) === v; if (inn) return { id: this.track(), g: .62, f: 18000 }; const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(p.x - v.x) - 7), Math.max(0, p.z - v.z, v.z - v.d - p.z))); if (d > 26) { const o = Venue.at(p), r = o && this.SHOP[o.kind]; return r ? { id: r[0], g: r[1], f: 3400 } : null; } return { id: this.track(), g: .5 * (1 - d / 26) ** 1.6, f: 210 + 150 * Math.max(0, 1 - d / 7), x: Radio.side(v.x, v.z) };
+  },
+  // Small ceiling speakers: which station each shop leaves on, and how loud.
+  SHOP: { cafe: [1, .1], pickle: [0, .11], mart: [0, .07], fuel: [2, .07], shop: [5, .08], arms: [5, .07], clinic: [3, .035] },
+  // The hum of a crowd grows with the number of people around the listener.
+  hum(dt) {
+    const c = Sound.ctx; if (!c || !Radio.len || !Radio.len.walla) return; if (!this.wal) { this.wal = { g: null }; Radio.load('walla').then(b => { if (!b) return; const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Sound.sfx); s.start(0, Math.random() * 20); this.wal = { g: g.gain, f: f.frequency }; }); }
+    if (!this.wal.g || (this.wt = (this.wt || 0) - dt) > 0) return; this.wt = .25; const p = Game.camera.position, v = Venue.at(p); let n = 0; for (const q of peds) { if (q === Game.player.ped || q.down) continue; const d = dist2(q.pos.x, q.pos.z, p.x, p.z); if (d < 34 && (Venue.at(q.pos) === v)) n += 1 / (1 + d * d * .008); }
+    const on = Game.state === 'play' && !Watch.scene, T = c.currentTime; this.wal.g.setTargetAtTime(on ? clamp((n - 1.6) / 15, 0, 1) * (v ? .34 : .3) * (v && v.kind === 'club' ? .8 : 1) : 0, T, .8); this.wal.f.setTargetAtTime(v ? 3200 : 2100, T, .5);
   },
   /* ---------- out of the cell ---------- */
   cell: { x: 5.4, z: -11.7 },
