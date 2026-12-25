@@ -85,7 +85,7 @@ const Venue = {
   cover(scene, R) {
     const off = [], back = () => { for (const o of off) o.visible = true; off.length = 0; }, sm = R.shadowMap, draw = sm.render; sm.render = (l, s, c) => { back(); draw.call(sm, l, s, c); }; this.back = back; let out = null;
     scene.onBeforeRender = (r, s, cam) => {
-      if (!this.blind || cam !== Game.camera) return; out = out || new Set([W.group, W.sky, Kit.farMesh, Flora.far, Fleet.tags, ...Object.values(Kit.mesh), ...scene.children.filter(c => c.isInstancedMesh && (c.material === Scan.leaf || c.material === Scan.solid))]); const b = this.room.box;
+      if (!this.blind || cam !== Game.camera) return; out = out || new Set([W.group, W.sky, Kit.farMesh, Flora.far, Fleet.tags, ...Object.values(Kit.mesh), ...scene.children.filter(c => c.isInstancedMesh && c.material.userData && c.material.userData.scan)]); const b = this.room.box;
       for (const c of scene.children) { if (!c.visible || c.isLight) continue; const p = c.position; if (out.has(c) || (c.isInstancedMesh && c.material === Fleet.rubber) || (c !== this.room.group && (p.x || p.z) && (p.x < b.x - 1 || p.x > b.z + 1 || p.z < b.y - 1 || p.z > b.w + 1))) { c.visible = false; off.push(c); } }
     };
   }

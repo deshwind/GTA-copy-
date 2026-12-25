@@ -28,7 +28,7 @@ const Watch = {
   feet: () => peds.filter(p => p.role === 'watch' && !p.mind && !p.down),
   radio(t, now) { if (!now && Game.time < this.rt || Game.talk || UI.lines.length || UI.lineT > 0 || this.scene) return; this.rt = Game.time + 9; UI.say([['Dispatch', t]]); Sound.hiss(2600, .07, .16, 'bandpass'); Sound.tone(1250, 1250, .06, .05, 'square'); },
   heading(v) { return Math.abs(v.x) > Math.abs(v.z) ? v.x > 0 ? 'east' : 'west' : v.z > 0 ? 'south' : 'north'; },
-  shout(p, t) { p.voice = p.voice || { ped: p, loud: true }; p.h.say(t); Minds.bubble(p.voice, t, 2.6); },
+  shout(p, t) { t = Speech.natural(t); p.voice = p.voice || { ped: p, loud: true }; p.h.say(t, 'watch'); Minds.bubble(p.voice, t, 2.6); },
   // Who can see you. Once they have lost you they must look the right way and be closer, and a car they do not know helps you.
   sees(t) {
     const P = Game.player, cold = Heat.hid > 1.5 + Heat.level * .5, dark = W.night > .5 && cold && !P.veh ? .7 : 1, odd = cold && P.veh && P.veh !== Heat.car && P.veh.speed < 19 && !P.veh.siren ? .4 : 1, k = dark * odd, look = (o, yaw, min) => { const dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz) || 1; return !cold || d < min || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d > .1; };

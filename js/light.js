@@ -12,6 +12,7 @@ uniform vec4 GV[14];
 float gIgn(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float gHs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float gNs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gHs(i),gHs(i+vec2(1,0)),f.x),mix(gHs(i+vec2(0,1)),gHs(i+vec2(1,1)),f.x),f.y);}
+#define gDz() gIgn(gl_FragCoord.yx+vec2(23.,7.)+GV[0].y*5.588*GV[3].w)
 float gMask=1.;vec3 gSun=vec3(0.);vec3 gW=vec3(0.),gN=vec3(0.,1.,0.);
 #endif
 `;

@@ -1,5 +1,5 @@
 'use strict';
-// Particles, tracers, skid marks, and all sound (synthesised, including the radio).
+// Particles, tracers, skid marks, and the sounds of the world. Voices are in speech.js and music in radio.js.
 const FX = {
   springs: [], N: 900, i: 0, tr: [], ti: 0,
   init(scene) {
@@ -35,19 +35,13 @@ const FX = {
   }
 };
 
-const STATIONS = [
-  { name: 'Saltwave 88.4', bpm: 104, prog: [[0, 3, 7, 10], [-4, 0, 3, 7], [-2, 2, 5, 9], [3, 7, 10, 14]], root: 45, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx', bass: 'x.x.x.x.x.x.x.x.', lead: .34, pad: 'sawtooth', leadW: 'square' },
-  { name: 'Dub Anchorage', bpm: 74, prog: [[0, 3, 7], [0, 3, 7], [5, 8, 12], [-2, 2, 5]], root: 43, kick: '........x.......', snare: '........x....x..', hat: 'x.x.x.xxx.x.x.x.', bass: 'x..x..x...x.x...', stab: '....x.......x...', lead: .12, pad: 'triangle', leadW: 'triangle', echo: .5 },
-  { name: 'Rivet Radio', bpm: 138, prog: [[0, 7, 12], [3, 10, 15], [-2, 5, 10], [-4, 3, 8]], root: 40, kick: 'x..x..x.x..x..x.', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxx.xxx.xxx.xx.x', lead: .5, pad: 'square', leadW: 'sawtooth' }
-];
 const Sound = {
-  ctx: null, vol: .7, station: 0, step: 0, next: 0,
+  ctx: null, vol: .7, station: 0,
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     try {
       const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-      const lim = c.createDynamicsCompressor(); lim.connect(c.destination); this.master = G(this.vol, lim); this.sfx = G(.8, this.master); this.music = G(0, this.master);
-      this.echo = c.createDelay(1); this.echo.delayTime.value = .38; const fb = G(.42, this.echo); this.echo.connect(fb); this.echo.connect(this.music);
+      const lim = c.createDynamicsCompressor(); lim.connect(c.destination); this.master = G(this.vol, lim); this.sfx = G(.8, this.master);
       const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
       const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = G(0, this.sfx); s.connect(b); b.connect(g); s.start(); return { g: g.gain, f: b.frequency }; };
       this.skid = loop('bandpass', 1500, 3); this.wind = loop('lowpass', 500, .5); this.sea = loop('lowpass', 420, .4); this.rain = loop('highpass', 2600, .3);
@@ -65,24 +59,21 @@ const Sound = {
   thud(x, z) { const v = this.at(x, z); this.tone(120, 45, .13, .6 * v); this.hiss(800, .08, .4 * v); },
   horn(x, z, f = 392) { const v = .13 * this.at(x, z); this.tone(f, f, .38, v, 'square'); this.tone(f * 1.26, f * 1.26, .38, v, 'square'); },
   ui(f = 660) { this.tone(f, f * 1.5, .1, .14, 'triangle'); }, cash() { [880, 1175, 1568].forEach((f, i) => this.ctx && this.tone(f, f, .16, .13, 'triangle', this.ctx.currentTime + i * .07)); },
+  // A footfall: the knock of the heel, then the scrape of the sole, coloured by what is underfoot.
+  foot(p, s) {
+    if (!this.ctx) return; const me = p.role === 'player', c = Game.camera.position, d = Math.hypot(p.pos.x - c.x, p.pos.y - c.y, p.pos.z - c.z); if (d > (me ? 9 : 7)) return; const v = (me ? 1 : .55) * clamp(1.25 - d / 9, 0, 1) * lerp(.35, 1, clamp(s / 6, 0, 1)), k = this.under(p.pos), r = rand(.9, 1.12), T = this.ctx.currentTime + .005;
+    if (k === 'grass') { this.hiss(900 * r, .1, .16 * v, 'bandpass', T); this.hiss(3800 * r, .07, .05 * v, 'bandpass', T + .02); } else if (k === 'sand') this.hiss(1500 * r, .13, .15 * v, 'bandpass', T); else if (k === 'wood') { this.tone(190 * r, 82, .09, .26 * v, 'triangle', T); this.hiss(1300 * r, .05, .1 * v, 'bandpass', T); }
+    else { const room = Venue.cam > .5; this.tone(150 * r, 60, .045, .2 * v, 'triangle', T); this.hiss((room ? 3400 : 2300) * r, .035, .13 * v, 'bandpass', T, 0, 1.2); this.hiss(1500 * r, .075, .055 * v, 'bandpass', T + .03); if (!room && Weather.wet > .35) this.hiss(5200 * r, .13, .09 * v * Weather.wet, 'bandpass', T + .01); if (room) this.hiss(2600 * r, .16, .022 * v, 'bandpass', T + .05); }
+  },
+  under(p) { if (Venue.at(p)) return 'tile'; const h = terrainH(p.x, p.z); if (p.y > h + .5 && p.y < 4 && h < 1) return 'wood'; if (Math.abs(p.y - h) < .12) return h < 1.7 && h > -1 ? 'sand' : inCity(p.x, p.z) ? 'stone' : 'grass'; return 'stone'; },
   jingle(ok) { if (!this.ctx) return; (ok ? [0, 4, 7, 11, 14] : [7, 3, 0, -5]).forEach((n, i) => { const f = 330 * 2 ** (n / 12), T = this.ctx.currentTime + i * .13; this.tone(f, f, .5, .16, 'triangle', T); this.tone(f / 2, f / 2, .5, .1, 'sawtooth', T); }); },
   frame(dt) {
-    const c = this.ctx; if (!c) return; const T = c.currentTime, v = Game.player.veh, S = (p, x, k = .08) => p.setTargetAtTime(x, T, k), live = Game.state === 'play';
+    const c = this.ctx; if (!c) return; Speech.frame(dt); const T = c.currentTime, v = Game.player.veh, S = (p, x, k = .08) => p.setTargetAtTime(x, T, k), live = Game.state === 'play';
     if (v && live && !v.dead) { const s = Math.abs(v.fwd), g = v.kind === 'heli' ? 1 : (s % 13) / 13, rpm = v.kind === 'heli' ? 26 + v.rotor * 22 : v.kind === 'boat' ? 44 + s * 3 : (v.kind === 'bike' ? 62 : 38) + g * 58 + Math.min(s, 13) * 1.4 + Math.abs(v.in.t) * 14; this.eo.forEach(([o, m]) => S(o.frequency, rpm * m, .05)); S(this.eg.gain, .1 + Math.abs(v.in.t) * .07); S(this.ef.frequency, 260 + rpm * 7 + Math.abs(v.in.t) * 700); S(this.skid.g, clamp((v.slip - 3) / 14, 0, .35), .04); S(this.wind.g, clamp(s / 160, 0, .3)); }
     else { S(this.eg.gain, 0); S(this.skid.g, 0); S(this.wind.g, .015); }
     S(this.rain.g, live ? Weather.rain * (Venue.cam > .5 || Game.player.veh ? .035 : .085) : 0, .8);
     S(this.sea.g, live ? .13 * clamp(1 - Math.min(...[0, 40, 90].map(d => [[d, 0], [-d, 0], [0, d], [0, -d]].some(([a, b]) => terrainH(Game.focus.x + a, Game.focus.z + b) < 0) ? d : 160)) / 110, .06, 1) * (.8 + .3 * Math.sin(T * .7)) : .05, .4);
     let sd = 1e9; for (const u of vehicles) if (u.siren && !u.dead) sd = Math.min(sd, dist2(u.pos.x, u.pos.z, Game.focus.x, Game.focus.z)); S(this.sg.gain, live ? .1 * clamp(1 - sd / 170, 0, 1) : 0); this.so.frequency.setTargetAtTime(T % .9 < .45 ? 620 : 830, T, .05);
-    S(this.music.gain, Game.state === 'title' ? .3 : live && v && this.station < STATIONS.length ? .42 : 0, .25);
-    if (this.next < T) this.next = T + .05; while (this.next < T + .18) { this.beat(this.next, this.step++); this.next += 15 / (STATIONS[this.station] || STATIONS[0]).bpm; }
-  },
-  beat(T, n) {
-    const s = STATIONS[Game.state === 'title' ? 0 : this.station]; if (!s) return; const k = n % 16, bar = Math.floor(n / 16), ch = s.prog[bar % 4], M = this.music, f = m => 440 * 2 ** ((m - 69) / 12), sec = Math.floor(bar / 8) % 4;
-    if (sec !== 3 || bar % 8 > 3) { if (s.kick[k] === 'x') this.tone(125, 38, .22, .7, 'sine', T, M); if (s.snare[k] === 'x') { this.hiss(1900, .16, .32, 'bandpass', T, M); this.tone(210, 130, .09, .2, 'triangle', T, M); } }
-    if (s.hat[k] === 'x') this.hiss(8200, .04, k % 4 ? .09 : .14, 'highpass', T, M);
-    if (s.bass[k] === 'x') { const q = f(s.root - 12 + ch[0] + (k % 8 === 6 ? 12 : k === 10 ? 7 : 0)); this.tone(q, q, s.bpm < 90 ? .34 : .16, .34, s.bpm < 90 ? 'sine' : 'sawtooth', T, M); }
-    if (k === 0 && !s.stab) for (const h of ch) this.tone(f(s.root + 12 + h), f(s.root + 12 + h), 240 / s.bpm * .95, .045, s.pad, T, M);
-    if (s.stab && s.stab[k] === 'x') for (const h of ch) { this.tone(f(s.root + 24 + h), f(s.root + 24 + h), .13, .08, 'square', T, this.echo); }
-    if (sec && k % 2 === 0 && Math.sin(n * 12.9898 + sec * 78.233) * 43758.5453 % 1 > 1 - s.lead * 1.3) { const h = ch[Math.abs(Math.floor(Math.sin(n * 3.7) * 9)) % ch.length] + 24 + (n % 5 === 0 ? 12 : 0); this.tone(f(s.root + h), f(s.root + h), .24, .06, s.leadW, T, this.echo); }
+    Radio.frame(dt);
   }
 };
