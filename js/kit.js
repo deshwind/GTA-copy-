@@ -4,7 +4,7 @@ const Kit = {
   G: {}, info: {}, chunks: [], far: 95, U: { rooms: { value: null }, kA: { value: null }, kB: { value: null }, eyeN: { value: new THREE.Vector3(0, -999, 0) }, nearR: { value: 95 }, lit: { value: new THREE.Vector3() } },
   FRONT: /^[ABCEGLST]_/, CAST: /^(A_fire|A_ac|C_bal|S_awn|S_door|T_door|R_|H_|X_ac|V_awn|V_open|V_shop|V_t)/,
   load() {
-    let layer = 0; for (const src of ['kit', 'kit3']) { const K = ASSETS[src], B = { p: unb64(K.p, Int16Array), n: unb64(K.n, Int8Array), c: unb64(K.c, Uint8Array), m: unb64(K.m, Uint8Array), u: unb64(K.u, Int16Array), i: unb64(K.i, Uint16Array) };
+    let layer = 0; for (const src of ['kit', 'kit3', 'kit4']) { const K = ASSETS[src], B = { p: unb64(K.p, Int16Array), n: unb64(K.n, Int8Array), c: unb64(K.c, Uint8Array), m: unb64(K.m, Uint8Array), u: unb64(K.u, Int16Array), i: unb64(K.i, Uint16Array) };
     for (const [name, v, nv, i, ni, sc, w, h, bb] of K.mods) {
       const g = new THREE.BufferGeometry(), p = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) for (let e = 0; e < 3; e++) p[k * 3 + e] = B.p[(v + k) * 4 + e] * sc;
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const at = (a, n, norm) => new THREE.BufferAttribute(a.slice(v * n, (v + nv) * n), n, norm); g.setAttribute('normal', at(B.n, 4, true)); g.attributes.normal.itemSize = 4; g.setAttribute('kc', at(B.c, 4, true)); g.setAttribute('mt', at(B.m, 4, false)); g.setAttribute('ruv', at(B.u, 2, false)); g.setIndex(new THREE.BufferAttribute(B.i.slice(i, i + ni), 1));

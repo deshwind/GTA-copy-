@@ -1,14 +1,14 @@
 'use strict';
 // Shared light model: three layers of soft sun shadow, live reflections of the surroundings, wet surfaces and air that thickens with distance.
 // GV is one block of numbers every lit material reads. Changing it here changes it everywhere at once.
-const GV = new Float32Array(32); // 0 time,frame,wet,rain  4 probe xyz,box  8 sun xyz,night  12 fog density,falloff,sun haze,dither  16 sun colour,puddles  20 horizon colour,-  24 zenith colour,-  28 wind xz, soft light gain,-
+const GV = new Float32Array(56); // 0 time,frame,wet,rain  4 probe xyz,box  8 sun xyz,night  12 fog density,falloff,sun haze,dither  16 sun colour,puddles  20 horizon colour,-  24 zenith colour,-  28 wind xz, soft light gain,-  32 square centre,how lit  36.. light of its four walls and its tower
 GV[7] = 34; GV[13] = .012; GV[30] = 2.1;
 (() => {
   const C = THREE.ShaderChunk, L = THREE.ShaderLib; for (const k of ['standard', 'physical']) L[k].uniforms.GV = { value: GV };
   const need = (k, a, b) => { if (!C[k].includes(a)) throw new Error('shader part changed: ' + k); C[k] = C[k].split(a).join(b); };
   C.common += `
 #ifdef STANDARD
-uniform vec4 GV[8];
+uniform vec4 GV[14];
 float gIgn(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float gHs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float gNs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gHs(i),gHs(i+vec2(1,0)),f.x),mix(gHs(i+vec2(0,1)),gHs(i+vec2(1,1)),f.x),f.y);}
@@ -81,6 +81,13 @@ float gMask=1.;vec3 gSun=vec3(0.);vec3 gW=vec3(0.),gN=vec3(0.,1.,0.);
 ` + C.lights_fragment_begin.slice(i0, i1) + '#endif\n' + C.lights_fragment_begin.slice(i1);
   // A street lamp that does not reach this point, or is switched off, costs nothing.
   { const s = C.lights_fragment_begin, k = s.indexOf('RE_Direct( directLight', s.indexOf('NUM_SPOT_LIGHTS > 0')); if (k > 0) C.lights_fragment_begin = s.slice(0, k) + 'if ( directLight.visible && spotLight.color.r > 0. ) ' + s.slice(k); }
+  // Lantern Square: the walls of screens are big soft lamps, coloured by whatever they are showing.
+  C.lights_fragment_end += `
+#ifdef STANDARD
+  if(GV[8].w>.01){vec3 q=gW-GV[8].xyz;float ed=1.-smoothstep(56.,104.,length(q.xz));if(ed>0.){vec3 s=vec3(0.);
+    for(int i=0;i<5;i++){vec3 n=i==0?vec3(1.,0.,0.):i==1?vec3(-1.,0.,0.):i==2?vec3(0.,0.,1.):i==3?vec3(0.,0.,-1.):vec3(0.,0.,1.),L=(i==4?vec3(0.,4.,-11.):vec3(-47.*n.x,-4.,-47.*n.z))-q;float d2=dot(L,L);L/=sqrt(d2);s+=GV[9+i].rgb*(max(dot(gN,L)*.72+.28,0.)*smoothstep(-.05,.35,-dot(L,n))/(1.+d2*.0016));}
+    reflectedLight.indirectDiffuse+=s*(ed*GV[8].w*1.7)*material.diffuseColor;}}
+#endif`;
   // Distance haze takes the colour of the sky it stands in front of, and glows towards the sun.
   C.fog_fragment = `#ifdef USE_FOG
   #if defined( STANDARD ) && defined( FOG_EXP2 )

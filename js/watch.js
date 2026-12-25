@@ -89,7 +89,7 @@ const Watch = {
   officer(p, dt, dp, P) {
     const t = Game.aimPoint(), S = this.scene, lv = Heat.level; p.dp = dp; p.lo = dp < 60 && Game.canSee(p.pos, t); p.torch = W.night > .45 && lv > 0 ? 1 : 0; p.sweep = 0; p.reach = S && S.cop === p ? p.reach : 0; if (S) return this.attend(p, dt, S); const c = p.car, home = c && !c.dead && !c.gone && dist2(c.pos.x, c.pos.z, p.pos.x, p.pos.z) < 45; if (!p.post) this.apart(p);
     if (P.dead) { p.aiming = false; p.low = 0; return p.stop(dt); }
-    if (!lv) { p.aiming = false; p.low = 0; p.post = null; if (home) { if (p.goal(c.pos.x, c.pos.z, 2, dt) < 2.4) this.board(p, c); } else { p.stop(dt); if (dp > 45) p.remove(); } return; }
+    if (!lv && p.beat) return Bustle.walk(p, dt, dp); if (!lv) { p.aiming = false; p.low = 0; p.post = null; if (home) { if (p.goal(c.pos.x, c.pos.z, 2, dt) < 2.4) this.board(p, c); } else { p.stop(dt); if (dp > 45) p.remove(); } return; }
     if (this.ask && p.lo && dp < 28) { p.low = 0; p.cov = null; if (dp > 6.5 && !p.post) p.goal(pp2.x, pp2.z, 2, dt); else p.stop(dt); this.face(p, t, dt); p.aiming = true; p.torch = W.night > .45 ? 1 : 0; return; }
     const hot = p.lo || this.hot(); if (p.post) { if (dp > 75 && p.near || !hot && Heat.hid > 9 || dp > 200) p.post = null; else { if (dp < 60) p.near = true; if (p.lo && dp < 42 && this.shoots(P, lv)) return this.fightOn(p, dt, t, dp, lv); p.stop(dt); this.face(p, t, dt, 4); p.aiming = dp < 60; p.low = 0; return; } }
     if (home && hot && dp > 34) { p.aiming = false; p.low = 0; if (p.moveTo(c.pos.x, c.pos.z, 5.6, dt) < 2.6) this.board(p, c); return; }

@@ -39,6 +39,7 @@ function onRoad(x, z) {
 // Walkable / drivable height below y, including roofs, piers and ramps.
 function groundAt(x, z, y = 1e9) {
   let g = inCity(x, z) ? CITY_Y + (onRoad(x, z) ? 0 : KERB) : terrainH(x, z);
+  if (W.wells) for (const w of W.wells) if (x > w.x0 && x < w.x1 && z > w.z1 && z < w.z0 && (z > w.lid || y < w.y0 - .9)) return z > w.f ? lerp(w.y1, w.y0, (z - w.f) / (w.z0 - w.f)) : w.y1;
   for (const p of platforms) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && y > p.y - 1 && p.y > g) g = p.y;
   for (const o of Solid.near(x, z)) if (!o.round && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y >= o.y1 - 0.55 && o.y1 > g) g = o.y1;
   for (const r of ramps) {
@@ -161,7 +162,7 @@ function buildWorld(scene) {
     c.copy(cs.grass).lerp(cs.dry, smooth(.25, .85, n) * .85); if (x < -245 && x > -325 && z > 92 && z < 200) c.copy(Math.floor((z + 1000) / 20) % 2 ? cs.wheat : cs.crop);
     c.lerp(cs.rock, rk); c.lerp(cs.sand, sd); c.lerp(cs.wet, 1 - smooth(.1, .75, h)); c.lerp(cs.deep, 1 - smooth(-7, -.5, h)); tw[k * 3] = Math.max(.001, 1 - rk - sd); tw[k * 3 + 1] = sd; tw[k * 3 + 2] = rk * (1 - sd);
     tc[k * 3] = c.r; tc[k * 3 + 1] = c.g; tc[k * 3 + 2] = c.b; // Under the city the land drops away; its first row outside is pulled in to meet the edge of the road.
-    const inX = x > -217 && x < 287, inZ = z > -217 && z < 217; if (inX && inZ) { const ex = x === -215 ? -217 : x === 285 ? 287 : 0, ez = Math.abs(z) === 215 ? Math.sign(z) * 217 : 0; if (ex) tp.setX(k, ex); if (ez) tp.setZ(k, ez); tp.setY(k, ex || ez ? CITY_Y - .03 : h - .6); } else tp.setY(k, h);
+    const inX = x > -217 && x < 287, inZ = z > -217 && z < 217; if (inX && inZ) { const ex = x === -215 ? -217 : x === 285 ? 287 : 0, ez = Math.abs(z) === 215 ? Math.sign(z) * 217 : 0; if (ex) tp.setX(k, ex); if (ez) tp.setZ(k, ez); tp.setY(k, ex || ez ? CITY_Y - .03 : Square.under(x, z) ? -5 : h - .6); } else tp.setY(k, h);
   }
   tg.setAttribute('mixw', new THREE.BufferAttribute(tw, 3));
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
@@ -169,7 +170,7 @@ function buildWorld(scene) {
 
   // Asphalt and markings.
   const road = new Batch(), mark = new Batch(), asphalt = col('#4e4c49', 'asphalt'), asphalt2 = col('#565450', 'asphalt'), white = col('#d6d3c9', 'asphalt'), yellow = col('#a98435', 'asphalt');
-  const town = new Batch(); for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) town.flat(-217 + i * 63, -217 + j * 62, -217 + (i + 1) * 63, -217 + (j + 1) * 62, CITY_Y, asphalt); W.group.add(town.chunks(GFX.surface({ roughness: .92 }), false));
+  const town = new Batch(); for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) for (const [a, b, e, f] of Square.cut(-217 + i * 63, -217 + j * 62, -217 + (i + 1) * 63, -217 + (j + 1) * 62)) town.flat(a, b, e, f, CITY_Y, asphalt); W.group.add(town.chunks(GFX.surface({ roughness: .92 }), false));
   for (const e of edges) {
     if (e.city) {
       const a = e.pts[0], b = e.pts[7], ns = a.x === b.x, q = (s, o, l, w, cc) => ns ? mark.flat(a.x + o - w / 2, a.z + s, a.x + o + w / 2, a.z + s + l, 3.03, cc) : mark.flat(a.x + s, a.z + o - w / 2, a.x + s + l, a.z + o + w / 2, 3.03, cc);
@@ -246,11 +247,12 @@ function buildWorld(scene) {
   const pave = col('#8f897d', 'paving'), pave2 = col('#827d74', 'concrete'), lawn = col('#4a523b', 'grass'), yardC = col('#75726b', 'concrete');
   for (let j = 0; j < 6; j++) for (let i = 0; i < 7; i++) {
     const t = LAYOUT[j][i], x = GRID0 + 35 + i * PITCH, z = GRID0 + 35 + j * PITCH, y = CITY_Y + KERB;
-    B.box(56, .9, 56, pave, x, y - .9, z);
-    const inner = t === 'H' || t === 'P' ? lawn : 'WYKQRF'.includes(t) ? yardC : pave2; B.flat(x - 23.5, z - 23.5, x + 23.5, z + 23.5, y + .025, inner);
+    const sq = !!Square.PLAN[i + ',' + j], mid = sq && !Square.PLAN[i + ',' + j].length; if (!mid) B.box(56, .9, 56, pave, x, y - .9, z);
+    const inner = t === 'H' || t === 'P' ? lawn : 'WYKQRF'.includes(t) ? yardC : pave2; if (!mid) B.flat(x - 23.5, z - 23.5, x + 23.5, z + 23.5, y + .025, inner);
     const R2 = Build.R, front = (a, b) => k => k === (b > 0 ? 0 : 2) || k === (a > 0 ? 1 : 3);
     if (t === 'T') {
-      if (R() < .4) { const h = 40 + 7.2 * Math.round(R.r(4, 8)), g = R.pick(['G', 'E']), pal = R2.pick(Build.pal[g]), lo = { pal: R2.pick(Build.pal.E) }; Build.lobby(x, z, 40, 40, y, 4.2, () => true); const w0 = Build.body('E', x, z, 40, 40, y + 4.2, 6.8, lo), h1 = Math.round(h * .62 / 3.6) * 3.6, h2 = Math.round(h * .3 / 3.6) * 3.6; for (const e of [-1, 1]) for (const q of [-1, 1]) { Kit.add(Kit.chunk(300), 'P_planter', x + e * 17.4, y + 11, z + q * 8, Math.PI / 2, 1, 1, 1, hx4('#cccccc'), hx4('#888888')); } Build.body(g, x, z, 30, 30, y + 11, h1, { pal, trim: w0.tr }); const w1 = Build.body(g, x, z, 21, 21, y + 11 + h1, h2, { pal, trim: w0.tr }); Build.roof(x, z, 21, 21, y + 11 + h1 + h2, g, w1, true); B.cyl(.35, .08, 20, 8, steel, x, y + 11 + h1 + h2, z); glow.push([x, y + 31 + h1 + h2, z, 1]); }
+      if (sq) Square.block({ B, R, props, glow, pools, steel, dark, white, pave, tree }, i, j, x, z, y);
+      else if (R() < .4) { const h = 40 + 7.2 * Math.round(R.r(4, 8)), g = R.pick(['G', 'E']), pal = R2.pick(Build.pal[g]), lo = { pal: R2.pick(Build.pal.E) }; Build.lobby(x, z, 40, 40, y, 4.2, () => true); const w0 = Build.body('E', x, z, 40, 40, y + 4.2, 6.8, lo), h1 = Math.round(h * .62 / 3.6) * 3.6, h2 = Math.round(h * .3 / 3.6) * 3.6; for (const e of [-1, 1]) for (const q of [-1, 1]) { Kit.add(Kit.chunk(300), 'P_planter', x + e * 17.4, y + 11, z + q * 8, Math.PI / 2, 1, 1, 1, hx4('#cccccc'), hx4('#888888')); } Build.body(g, x, z, 30, 30, y + 11, h1, { pal, trim: w0.tr }); const w1 = Build.body(g, x, z, 21, 21, y + 11 + h1, h2, { pal, trim: w0.tr }); Build.roof(x, z, 21, 21, y + 11 + h1 + h2, g, w1, true); B.cyl(.35, .08, 20, 8, steel, x, y + 11 + h1 + h2, z); glow.push([x, y + 31 + h1 + h2, z, 1]); }
       else for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = R.r(17, 21), d = R.r(17, 21), h = R.r(26, 74), s = R.pick(['G', 'E', 'B', 'G', 'C', 'E']), X = x + a * 12, Z = z + b * 12; Build.lobby(X, Z, w, d, y, 4.2, front(a, b)); const w0 = Build.body(s, X, Z, w, d, y + 4.2, h - 4.2); if (h > 48) { const w1 = Build.body(s, X, Z, w * .66, d * .66, y + h, 9, { pal: w0.p, trim: w0.tr }); Build.roof(X, Z, w * .62, d * .62, y + h + 9, s, w1, R2() < .5); } else Build.roof(X, Z, w, d, y + h, s, w0, R2() < .25); }
     } else if (t === 'S') {
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -285,7 +287,8 @@ function buildWorld(scene) {
       if (t === 'C') { B.box(1.4, 4.4, .3, col('#d63a2a'), x + 18, y + 4, z - 1.8); B.box(4.4, 1.4, .3, col('#d63a2a'), x + 18, y + 5.5, z - 1.8); for (const a of [-18, 18]) tree('palm', x + a, z + 18, 1, y); }
     }
     const open = (i + ',' + j) in VEN || i === 3 && j === 1; // keep the pavement clear in front of the café and the tackle shop
-    if ('STC'.includes(t)) for (const [a, b] of [[-25.5, -9], [25.5, 9], [-9, 25.5], [9, -25.5]]) if (R() < .7 && !(b > 20 && open)) tree('palm', x + a, z + b, .8, y);
+    if ('STC'.includes(t)) for (const [a, b] of [[-25.5, -9], [25.5, 9], [-9, 25.5], [9, -25.5]]) if (R() < .7 && !(b > 20 && open)) { if (!sq) tree('palm', x + a, z + b, .8, y); else if (mid || Square.has(x + a, z + b, 6)) { R(); R(); } else tree('round', x + a, z + b, .8, y); }
+    if (mid) { R(); for (const [X, Z] of [[-18, -26.8], [19, -26.8]]) props.push(['hydrant', x + X, z + Z, 0]); continue; }
     props.push(['bin', x + 24.6, z - 18, 0], ['bin', x - 24.6, z + 18, 0], ['hydrant', x + 26.6, z + 15, 0]); if (R() < .6) props.push(['bench', open ? x + 9 : x - 6, z + 25.2, 0]);
     if ('ST'.includes(t)) { const e = R2() < .5 ? 1 : -1; props.push(['mail', x + 8.5, z + 26.7, 0], ['news', x - 13, z - 26.7, Math.PI], ['cab', x - 26.6, z - 6, -Math.PI / 2]); if (R2() < .55) props.push(['shelter', x + e * 26.35, z + e * 5, e * Math.PI / 2]); for (let k = -2; k <= 2; k++) props.push(['meter', x + k * 7 + 3.5, z + 27.2, 0], ['meter', x + k * 7 + 3.5, z - 27.2, Math.PI]); for (const [a, b] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) for (const q of [0, 1.7]) props.push(['boll', x + a * (26.9 - q), z + b * (25.2 + q), 0]); }
     if (t === 'T' || t === 'Q' || t === 'C') for (const [a, b] of [[-14, 24.6], [14, 24.6]]) props.push(['planter', x + a, z + b, 0]);
@@ -345,6 +348,7 @@ function buildWorld(scene) {
   }
 
   mats.plain = GFX.surface({ side: THREE.DoubleSide });
+  Square.finish({ B, steel, dark });
   W.group.add(B.chunks(mats.plain)); for (const k in F) W.group.add(FB[k].chunks(F[k])); W.signs = W.signs || []; Build.hang(W.group);
   Probe.show(W.group); buildTrees(trees); buildProps(props, pools, glow); Grass.init(scene); buildMap(); buildSky(scene); buildSea(scene); Probe.show(W.sky, ...W.suns, ...W.lamps, W.hemi, W.lampPools);
 }
@@ -411,6 +415,7 @@ function buildMap() {
 function districtAt(x, z) {
   if (terrainH(x, z) < -.3) return 'Kettle Sound'; if (x > 288 && z > 35 && z < 235) return 'The Quay';
   if (!inCity(x, z)) return z > 215 && x > -230 ? 'Buttermilk Beach' : z < -215 && x > -230 ? 'North Shore' : dist2(x, z, -400, -90) < 125 ? "Tinker's Hill" : 'The Lees';
+  if (Square.has(x, z)) return 'Lantern Square';
   const t = LAYOUT[clamp(Math.floor((z + 210) / 70), 0, 5)][clamp(Math.floor((x + 210) / 70), 0, 6)]; return { H: 'Ropewalk', P: 'Lantern Park', S: 'Middle Market', T: 'Glasshouse', W: 'Rustgate', K: 'Rustgate', F: 'Rustgate', Y: 'Rustgate', Q: 'Middle Market', C: 'Middle Market', R: 'Rustgate' }[t];
 }
 
