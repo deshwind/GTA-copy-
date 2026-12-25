@@ -1,6 +1,7 @@
 Brasshook uses these materials.
 
-Buildings, rooms, furniture, street furniture, knife and guns: modelled for this game in Blender.
+Buildings, rooms, furniture, street furniture, clothes, knife and guns: modelled for this game in Blender.
+Billboards and shop names: drawn for this game. Every brand on them is made up.
 
 People and movement: Microsoft Rocketbox avatars, faces and animations (resized, recoloured and repacked)
 MIT License
