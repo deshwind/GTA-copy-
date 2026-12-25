@@ -47,7 +47,7 @@ dl{display:grid;grid-template-columns:repeat(4,auto);gap:3px 14px;margin:0;font-
 #sub{left:50%;bottom:44px;transform:translateX(-50%);width:min(620px,54vw);text-align:center;font-size:19px;line-height:1.35}#sub b{color:var(--sun)}
 #toast{left:50%;top:18%;transform:translateX(-50%);text-align:center;width:min(480px,84vw)}#toast b{display:block;font-size:22px}
 #banner{left:0;right:0;top:27%;text-align:center}#banner b{display:block;font-size:clamp(54px,10vw,112px);font-weight:900;text-shadow:0 .04em 0 var(--buoy),0 0 30px rgba(4,26,30,.5)}#banner span{font-size:20px;font-weight:600}
-#gain{right:22px;top:128px;font-weight:700;font-size:19px;color:#a9ec9a;white-space:pre}
+#gain{right:22px;top:128px;font-weight:700;font-size:19px;color:#a9ec9a;white-space:pre}#gain.spent{color:#ff8d7a}
 #cross{left:50%;top:50%;width:26px;height:26px;margin:-13px;background:radial-gradient(circle,var(--foam) 0 2px,transparent 2.6px),radial-gradient(circle,transparent 9px,var(--foam) 9.6px 11px,transparent 11.8px);filter:drop-shadow(0 0 1.5px #04222a)}#cross.hit{transform:scale(1.35);filter:hue-rotate(0) drop-shadow(0 0 3px var(--buoy))}
 #wheel{left:50%;top:50%;width:min(430px,74vmin);height:min(430px,74vmin);transform:translate(-50%,-50%) scale(.94);opacity:0;transition:opacity .13s,transform .13s;pointer-events:none}#wheel.on{opacity:1;transform:translate(-50%,-50%)}[data-touch] #wheel.on{pointer-events:auto;touch-action:none}
 #hurt{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 48%,rgba(214,38,20,.7))}

@@ -86,7 +86,7 @@ float gMask=1.;vec3 gSun=vec3(0.);vec3 gW=vec3(0.),gN=vec3(0.,1.,0.);
 #ifdef STANDARD
   if(GV[8].w>.01){vec3 q=gW-GV[8].xyz;float ed=1.-smoothstep(56.,104.,length(q.xz));if(ed>0.){vec3 s=vec3(0.);
     for(int i=0;i<5;i++){vec3 n=i==0?vec3(1.,0.,0.):i==1?vec3(-1.,0.,0.):i==2?vec3(0.,0.,1.):i==3?vec3(0.,0.,-1.):vec3(0.,0.,1.),L=(i==4?vec3(0.,4.,-11.):vec3(-47.*n.x,-4.,-47.*n.z))-q;float d2=dot(L,L);L/=sqrt(d2);s+=GV[9+i].rgb*(max(dot(gN,L)*.72+.28,0.)*smoothstep(-.05,.35,-dot(L,n))/(1.+d2*.0016));}
-    reflectedLight.indirectDiffuse+=s*(ed*GV[8].w*1.7)*material.diffuseColor;}}
+    reflectedLight.indirectDiffuse+=s*(ed*GV[8].w*1.35)*material.diffuseColor;}}
 #endif`;
   // Distance haze takes the colour of the sky it stands in front of, and glows towards the sun.
   C.fog_fragment = `#ifdef USE_FOG

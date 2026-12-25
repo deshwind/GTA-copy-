@@ -109,7 +109,7 @@ const Square = {
   // Glass lifts down to the other platforms, wherever there is room for one.
   lifts() {
     const ch = Kit.chunk(300), free = (x, z) => { for (const a of [-1.9, 0, 1.9]) for (const b of [-1.7, 0, 1.7, 3.2]) for (const s of Solid.near(x + a, z + b)) if (s.round ? dist2(s.x, s.z, x + a, z + b) < s.r + .8 : x + a > s.x0 - .8 && x + a < s.x1 + .8 && z + b > s.z0 - .8 && z + b < s.z1 + .8 && s.y1 > 1) return false; return true; };
-    for (const [n, L] of [['Lantern Park', [[-97, -84.6], [-94, -84.6], [-113, -84.6], [-90, -84.6]]], ['Kettle Street', [[43, 124.5], [27, 124.5], [47, 122]]], ['Cannery Row', [[166, 125], [184, 125], [175, 124], [170, 121]]], ['Buttermilk Beach', [[22, 229], [30, 229], [-20, 229], [44, 229], [10, 229]]]]) { const q = L.find(p => free(...p)) || L[0], [x, z] = q, y = Math.max(...[-1.3, 0, 1.3].flatMap(a => [-1.3, 1.6].map(b => groundAt(x + a, z + b, 9)))); Kit.add(ch, 'P_lift', x, y, z, 0, 1, 1, 1, hx4('#cccccc'), hx4('#888888')); Solid.box(x, z, 2.75, 2.75, y - 1, y + 3.4); for (const e of [-1, 1]) Solid.post(x + e * 1.8, z + 1.65, .08, y - .5, y + 2.5); this.stations.push({ name: n, lift: true, lx: x, lz: z, x, z: z + 2.1, y, ox: x, oy: y, oz: z + 2.7, yaw: 0, r: 1.1 }); }
+    for (const [n, L] of [['Lantern Park', [[-97, -84.6], [-94, -84.6], [-113, -84.6], [-90, -84.6]]], ['Kettle Street', [[43, 124.5], [27, 124.5], [47, 122]]], ['Cannery Row', [[166, 125], [184, 125], [175, 124], [170, 121]]], ['Buttermilk Beach', [[22, 229], [30, 229], [-20, 229], [44, 229], [10, 229]]]]) { const q = L.find(p => free(...p)) || L[0], [x, z] = q, y = Math.max(...[-1.3, 0, 1.3].flatMap(a => [-1.3, 1.6].map(b => groundAt(x + a, z + b, 9)))); Kit.add(ch, 'P_lift', x, y, z, 0, 1, 1, 1, hx4('#cccccc'), hx4('#888888')); Solid.box(x, z, 2.75, 2.75, y - 1, y + 3.4); for (const e of [-1, 1]) Solid.post(x + e * 1.8, z + 1.65, .08, y - .5, y + 2.5); this.stations.push({ name: n, lift: true, lx: x, lz: z, x, z: z + 2.1, y, ox: x, oy: y, oz: z + 3.1, yaw: Math.PI / 2, r: 1.1 }); }
   },
   finish(c) { this.lifts(); this.names(c); this.walls(c); for (const m of this.G) W.group.add(m); GV[32] = this.x; GV[33] = this.y + 26; GV[34] = this.z; },
   /* ---------- every frame ---------- */
@@ -117,7 +117,7 @@ const Square = {
   draw(dt) {
     const t = this.mat.uniforms.tm.value = U.time.value % 7200, n = W.lit || 0; this.mat.uniforms.gain.value = lerp(1.45, 1.5, n); this.redM.emissiveIntensity = .03 + n * .1; this.litM.emissiveIntensity = .1 + n * .62; this.lampM.color.setScalar(lerp(.9, 3.4, n)); GV[35] = n;
     const F = Game.focus, near = dist2(F.x, F.z, this.x, this.z); if ((this.lt -= dt) < 0) { this.lt = near < 140 ? .2 : 1.5; const S = this.sum; S.fill(0); for (const s of this.screens) { const i = s.side > 4 ? -1 : s.side; if (i < 0) continue; const a = s.k === 3 ? [.1, .16, .26] : this.avg[s.k][this.now(s, t)], k = s.w * s.h / (s.y > 40 ? 900 : 520); for (let e = 0; e < 3; e++) S[i * 3 + e] += a[e] * k; } }
-    const k = 1 - Math.exp(-dt * 3); for (let i = 0; i < 5; i++) for (let e = 0; e < 3; e++) GV[36 + i * 4 + e] += (this.sum[i * 3 + e] - GV[36 + i * 4 + e]) * k;
+    const k = 1 - Math.exp(-dt * 3); for (let i = 0; i < 5; i++) for (let e = 0; e < 3; e++) { const S = this.sum, l = (S[i * 3] + S[i * 3 + 1] + S[i * 3 + 2]) / 3; GV[36 + i * 4 + e] += (lerp(S[i * 3 + e], l, .5) - GV[36 + i * 4 + e]) * k; }
     if ((this.tt -= dt) < 0 && near < 260) { this.tt = 3; this.news6(); }
   },
   // Harbour 6 on the big screen, and the running headline. Both know what you have been up to.

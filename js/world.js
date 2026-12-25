@@ -36,13 +36,16 @@ function onRoad(x, z) {
   if (inCity(x, z)) { const a = ((x - GRID0) % PITCH + PITCH) % PITCH, b = ((z - GRID0) % PITCH + PITCH) % PITCH; return Math.min(a, PITCH - a) < 7 || Math.min(b, PITCH - b) < 7; }
   const i = Math.round((x - X0) / CELL), j = Math.round((z - Z0) / CELL); return i >= 0 && j >= 0 && i < NX && j < NZ && roadDist[j * NX + i] < 7;
 }
+// Decks and stunt ramps, filed by place.
+const Decks = { n: -1, map: new Map(), sort() { this.n = platforms.length + ramps.length; this.map.clear(); const put = (k, o, x0, x1, z0, z1) => { for (let i = Math.floor(x0 / 20); i <= Math.floor(x1 / 20); i++) for (let j = Math.floor(z0 / 20); j <= Math.floor(z1 / 20); j++) { const q = Solid.key(i, j); if (!this.map.has(q)) this.map.set(q, { p: [], r: [] }); this.map.get(q)[k].push(o); } }; for (const p of platforms) put('p', p, p.x0, p.x1, p.z0, p.z1); for (const r of ramps) put('r', r, r.x - r.len, r.x + r.len, r.z - r.len, r.z + r.len); } };
 // Walkable / drivable height below y, including roofs, piers and ramps.
 function groundAt(x, z, y = 1e9) {
   let g = inCity(x, z) ? CITY_Y + (onRoad(x, z) ? 0 : KERB) : terrainH(x, z);
   if (W.wells) for (const w of W.wells) if (x > w.x0 && x < w.x1 && z > w.z1 && z < w.z0 && (z > w.lid || y < w.y0 - .9)) return z > w.f ? lerp(w.y1, w.y0, (z - w.f) / (w.z0 - w.f)) : w.y1;
-  for (const p of platforms) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && y > p.y - 1 && p.y > g) g = p.y;
+  if (Decks.n !== platforms.length + ramps.length) Decks.sort(); const D = Decks.map.get(Solid.key(Math.floor(x / 20), Math.floor(z / 20)));
+  if (D) for (const p of D.p) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && y > p.y - 1 && p.y > g) g = p.y;
   for (const o of Solid.near(x, z)) if (!o.round && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y >= o.y1 - 0.55 && o.y1 > g) g = o.y1;
-  for (const r of ramps) {
+  if (D) for (const r of D.r) {
     const dx = x - r.x, dz = z - r.z, f = dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw), s = dx * Math.cos(r.yaw) - dz * Math.sin(r.yaw);
     if (Math.abs(f) < r.len / 2 && Math.abs(s) < r.w / 2) { const h = r.y + r.h * (f / r.len + 0.5); if (h > g && y > h - 1.1) g = h; }
   }
